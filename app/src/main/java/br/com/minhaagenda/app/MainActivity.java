@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle("Importar contato do WhatsApp")
-            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Nada é salvo automaticamente.\n\nÚltimo teste: "+ProfileImportService.status())
+            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Se faltar nome ou telefone, o Android 14+ poderá capturar temporariamente somente a janela do perfil para OCR local. Nada é salvo automaticamente. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto reconhecido.\n\nÚltimo teste: "+ProfileImportService.status())
             .setPositiveButton("WhatsApp",(dialog,which)->launchImport("com.whatsapp"))
             .setNeutralButton("WhatsApp Business",(dialog,which)->launchImport("com.whatsapp.w4b"))
             .setNegativeButton("Cancelar",null).show();

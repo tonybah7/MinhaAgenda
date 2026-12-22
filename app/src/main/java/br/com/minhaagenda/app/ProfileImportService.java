@@ -4,6 +4,15 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.hardware.HardwareBuffer;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import java.util.ArrayList;
+import java.util.List;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -22,6 +31,7 @@ public final class ProfileImportService extends AccessibilityService {
     private static String lastStatus="Nenhuma tentativa nesta sessão.";
     private int windowId=-1, epoch=0;
     private View overlay;
+    private OcrAttempt activeOcr;
     private final Runnable expiry=()->reset();
     private static Imported pending;
     static final class Imported {
@@ -83,7 +93,9 @@ public final class ProfileImportService extends AccessibilityService {
         handler.postDelayed(expiry,120000);
     }
     private void reset(){
-        epoch++;armed=false;reading=false;showingResult=false;pkg="";activity="";target="";targetSeen=false;windowId=-1;
+        epoch++;armed=false;reading=false;showingResult=false;
+        if(activeOcr!=null){activeOcr.discard();activeOcr=null;}
+        pkg="";activity="";target="";targetSeen=false;windowId=-1;
         handler.removeCallbacks(expiry);removeOverlay();
     }
     private void removeOverlay(){
@@ -145,7 +157,17 @@ public final class ProfileImportService extends AccessibilityService {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.BOTTOM|Gravity.END;params.x=dp(16);params.y=dp(72);
-        try{getSystemService(WindowManager.class).addView(p,params);overlay=p;
+        try{
+            View content=p;
+            if(result){
+                ScrollView scroller=new ScrollView(this);
+                scroller.setFillViewport(false);
+                scroller.addView(p);
+                content=scroller;
+                p.measure(View.MeasureSpec.makeMeasureSpec(params.width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                params.height=Math.min(p.getMeasuredHeight(),Math.max(dp(160),getResources().getDisplayMetrics().heightPixels/2));
+            }
+            getSystemService(WindowManager.class).addView(content,params);overlay=content;
             lastStatus=result?"Resultado exibido.":"Botão flutuante exibido.";
         }catch(RuntimeException ignored){
             lastStatus="O Android não permitiu exibir o botão flutuante.";
@@ -175,6 +197,7 @@ public final class ProfileImportService extends AccessibilityService {
             }
             AccessibilityNodeInfo root=null;
             ProfileRules.Result result=new ProfileRules.Result();
+            boolean handingOff=false;
             try{
                 root=Build.VERSION.SDK_INT>=33?getRootInActiveWindow(0):getRootInActiveWindow();
                 if(root==null||!expectedPackage.contentEquals(root.getPackageName())||root.getWindowId()!=expectedWindow
@@ -188,10 +211,127 @@ public final class ProfileImportService extends AccessibilityService {
                 if(bounds.isEmpty()){showResult("Perfil sem área visível.",null);return;}
                 int bottom=bounds.top+(int)(bounds.height()*0.55);
                 collect(root,bounds,bottom,0,new int[]{180},result);
-                showResult("Confira os dados reconhecidos.",result);
+                if(result.singleName()==null||result.singlePhone()==null){
+                    if(Build.VERSION.SDK_INT>=34){
+                        handingOff=true;
+                        OcrAttempt attempt=new OcrAttempt(expectedPackage,expectedClass,expectedWindow,token,result);
+                        activeOcr=attempt;attempt.start();
+                    }else showResult("Confira os dados. OCR requer Android 14 ou superior.",result);
+                }else showResult("Confira os dados reconhecidos.",result);
             }catch(RuntimeException ignored){showResult("Não foi possível ler o perfil.",null);}
-            finally{if(root!=null)root.recycle();result.clear();}
+            finally{if(root!=null)root.recycle();if(!handingOff)result.clear();}
         },220);
+    }
+    /** Capture only the verified application window, never the whole display.
+     * The OCR engine receives only the upper profile header in memory.
+     */
+    private final class OcrAttempt {
+        final String expectedPackage,expectedClass;
+        final int expectedWindow,token;
+        final ProfileRules.Result result;
+        boolean done=false;
+        final Runnable timeout=()->finish("OCR demorou demais. Confira os dados disponíveis.");
+        OcrAttempt(String p,String c,int w,int t,ProfileRules.Result r){
+            expectedPackage=p;expectedClass=c;expectedWindow=w;token=t;result=r;
+        }
+        boolean current(){
+            return !done&&reading&&epoch==token&&expectedWindow==windowId
+                &&expectedPackage.equals(pkg)&&expectedPackage.equals(target)
+                &&expectedClass.equals(activity)&&ProfileRules.profile(pkg,activity);
+        }
+        boolean verified(){
+            if(!current())return false;
+            AccessibilityNodeInfo currentRoot=null;
+            try{
+                currentRoot=getRootInActiveWindow();
+                return currentRoot!=null&&expectedPackage.contentEquals(currentRoot.getPackageName())
+                    &&currentRoot.getWindowId()==expectedWindow;
+            }catch(RuntimeException ignored){return false;}
+            finally{if(currentRoot!=null)currentRoot.recycle();}
+        }
+        void discard(){
+            if(done)return;
+            done=true;handler.removeCallbacks(timeout);result.clear();
+        }
+        void finish(String message){
+            if(done)return;
+            boolean valid=verified();done=true;handler.removeCallbacks(timeout);
+            if(activeOcr==this)activeOcr=null;
+            try{if(valid)showResult(message,result);else if(reading&&epoch==token)reset();}
+            finally{result.clear();}
+        }
+        void start(){
+            if(Build.VERSION.SDK_INT<34||!verified()){finish("OCR indisponível. Confira os dados.");return;}
+            try{
+                AccessibilityServiceInfo info=getServiceInfo();
+                if(info==null||(info.getCapabilities()&AccessibilityServiceInfo.CAPABILITY_CAN_TAKE_SCREENSHOT)==0){
+                    finish("OCR não autorizado. Confira os dados disponíveis.");return;
+                }
+                handler.postDelayed(timeout,15000);
+                takeScreenshotOfWindow(expectedWindow,getMainExecutor(),new TakeScreenshotCallback(){
+                    @Override public void onSuccess(ScreenshotResult shot){process(shot);}
+                    @Override public void onFailure(int code){
+                        finish("Captura indisponível ou protegida pelo Android. Confira os dados disponíveis.");
+                    }
+                });
+            }catch(RuntimeException ignored){finish("OCR indisponível. Confira os dados disponíveis.");}
+        }
+        void process(ScreenshotResult shot){
+            Bitmap hardware=null,full=null,crop=null;
+            try(HardwareBuffer buffer=shot.getHardwareBuffer()){
+                // Recheck the profile after the asynchronous capture, before using pixels.
+                if(!verified()){finish("Perfil mudou.");return;}
+                hardware=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
+                if(hardware==null)throw new IllegalStateException();
+                int width=hardware.getWidth(),height=hardware.getHeight();
+                if(width<100||height<100||(long)width*height>16000000L)throw new IllegalStateException();
+                // Window-specific pixels; never pass lower profile content to the OCR engine.
+                full=hardware.copy(Bitmap.Config.ARGB_8888,false);
+                if(full==null)throw new IllegalStateException();
+                int header=Math.max(1,(int)(height*0.55));
+                crop=Bitmap.createBitmap(full,0,0,width,header);
+            }catch(RuntimeException|OutOfMemoryError ignored){
+                if(crop!=null)crop.recycle();
+                finish("OCR indisponível. Confira os dados disponíveis.");
+                return;
+            }finally{
+                if(full!=null&&full!=crop)full.recycle();
+                if(hardware!=null)hardware.recycle();
+            }
+            if(!verified()){crop.recycle();finish("Perfil mudou.");return;}
+            recognize(crop);
+        }
+        void recognize(Bitmap crop){
+            TextRecognizer recognizer=null;
+            try{
+                recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                final TextRecognizer client=recognizer;
+                final int width=crop.getWidth(),height=crop.getHeight();
+                client.process(InputImage.fromBitmap(crop,0)).addOnCompleteListener(getMainExecutor(),task->{
+                    try{
+                        if(!verified()){finish("Perfil mudou.");return;}
+                        if(!task.isSuccessful()){finish("OCR indisponível. Confira os dados disponíveis.");return;}
+                        List<ProfileOcrRules.Line> lines=new ArrayList<>();
+                        boolean tooMany=false;
+                        for(Text.TextBlock block:task.getResult().getTextBlocks()){
+                            for(Text.Line line:block.getLines()){
+                                if(lines.size()>=100){tooMany=true;break;}
+                                Rect box=line.getBoundingBox();
+                                if(box!=null)lines.add(new ProfileOcrRules.Line(line.getText(),box.left,box.top,box.right,box.bottom));
+                            }
+                            if(tooMany)break;
+                        }
+                        if(!tooMany)ProfileOcrRules.complement(result,lines,width,height);
+                        lines.clear();
+                        finish("Confira os dados reconhecidos por acessibilidade e OCR.");
+                    }catch(RuntimeException ignored){finish("OCR indisponível. Confira os dados disponíveis.");}
+                    finally{crop.recycle();client.close();}
+                });
+            }catch(RuntimeException|OutOfMemoryError ignored){
+                crop.recycle();if(recognizer!=null)recognizer.close();
+                finish("OCR indisponível. Confira os dados disponíveis.");
+            }
+        }
     }
     private void collect(AccessibilityNodeInfo node,Rect rootBounds,int bottom,int depth,int[] remaining,ProfileRules.Result result){
         if(depth>14||remaining[0]--<=0||!node.isVisibleToUser())return;

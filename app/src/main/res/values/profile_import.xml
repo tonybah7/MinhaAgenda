@@ -1,1 +1,1 @@
-<resources><string name="profile_import_description">Importação opcional de nome e telefone visíveis no perfil individual do WhatsApp, somente após ação manual. Não lê conversas automaticamente nem envia dados.</string></resources>
+<resources><string name="profile_import_description">Importação opcional de nome e telefone visíveis no perfil individual do WhatsApp, somente após ação manual. Quando faltar informação, pode usar captura temporária do perfil e OCR local (Android 14+). Não captura conversas, não salva imagens nem envia nome ou telefone.</string></resources>
