@@ -24,8 +24,9 @@ jobs:
       - name: Testar regras e isolamento
         run: |
           mkdir -p /tmp/lab-tests
-          javac -d /tmp/lab-tests laboratorio/app/src/main/java/br/com/minhaagenda/laboratorio/ProfileRules.java laboratorio/tests/ProfileRulesTest.java
+          javac -d /tmp/lab-tests laboratorio/app/src/main/java/br/com/minhaagenda/laboratorio/ProfileRules.java laboratorio/tests/ProfileRulesTest.java laboratorio/app/src/main/java/br/com/minhaagenda/laboratorio/ServiceDiagnostics.java laboratorio/tests/ServiceDiagnosticsTest.java
           java -cp /tmp/lab-tests br.com.minhaagenda.laboratorio.ProfileRulesTest
+          java -cp /tmp/lab-tests br.com.minhaagenda.laboratorio.ServiceDiagnosticsTest
           python3 - <<'PY'
           import xml.etree.ElementTree as E
           p=E.parse('laboratorio/app/src/main/AndroidManifest.xml')
@@ -44,7 +45,7 @@ jobs:
           if "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions MinhaAgenda-Laboratorio.apk | grep -E 'android.permission.(INTERNET|READ_CONTACTS|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)'; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: MinhaAgenda-Laboratorio
+          name: MinhaAgenda-Laboratorio-0.2
           path: MinhaAgenda-Laboratorio.apk
           if-no-files-found: error
           retention-days: 30

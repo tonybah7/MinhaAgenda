@@ -1,4 +1,4 @@
-# Minha Agenda — Laboratório 0.1
+# Minha Agenda — Laboratório 0.2
 APK independente: br.com.minhaagenda.laboratorio. Não tem acesso aos dados
 da agenda principal, não usa sua assinatura e não contém permissão de internet.
 O workflow desta branch somente cria um artefato, nunca uma release.
@@ -25,3 +25,6 @@ pode indicar mudança de interface. Não utiliza screenshots, arquivos,
 logs de dados, WebView, rede, contatos ou banco de dados.
 O Android concede ao serviço uma capacidade ampla de acessibilidade;
 ative apenas durante o teste e desative quando terminar.
+
+## Diagnóstico 0.2
+O painel separa a configuração de autorização do Android, a lista de serviços ativos, os callbacks de criação/vínculo e o canal local. Atualiza automaticamente enquanto aberto. Se conectado, toque em Testar evento local: o serviço aceita somente um evento de janela do próprio laboratório durante 10 segundos. Não lê textos ou origem do evento. Os estados ficam apenas em memória. Não tenta iniciar ou vincular o serviço diretamente: essa operação é exclusiva do Android. Se o vínculo continuar ausente, informe os estados exibidos. Para reinstalar um APK de teste assinado por um runner diferente, desinstale apenas o laboratório anterior (não a Minha Agenda).

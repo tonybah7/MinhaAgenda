@@ -1,6 +1,7 @@
 package br.com.minhaagenda.laboratorio;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -12,16 +13,55 @@ import android.widget.*;
 
 public final class ProfileService extends AccessibilityService {
     private static ProfileService instance;
+    static final ServiceDiagnostics diagnostics=new ServiceDiagnostics();
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean armed=false, reading=false, showingResult=false;
     private String pkg="", activity="";
     private int windowId=-1, epoch=0;
     private View overlay;
     private final Runnable expiry=()->reset();
-    static boolean connected(){return instance!=null;}
-    static void arm(){if(instance!=null)instance.begin();}
-    static void stop(){if(instance!=null){instance.reset();instance.disableSelf();}}
-    @Override protected void onServiceConnected(){super.onServiceConnected();instance=this;reset();}
+    private final Runnable probeExpiry=()->diagnostics.timeout();
+    static boolean connected(){return instance!=null&&diagnostics.ready();}
+    static boolean arm(){
+        if(!connected())return false;
+        instance.begin();return true;
+    }
+    static boolean stop(){
+        if(instance==null)return false;
+        instance.reset();instance.disableSelf();return true;
+    }
+    static boolean probe(){
+        if(!connected()||!diagnostics.startProbe())return false;
+        instance.handler.removeCallbacks(instance.probeExpiry);
+        instance.handler.postDelayed(instance.probeExpiry,10000);
+        return true;
+    }
+    static void cancelProbe(){
+        diagnostics.cancelProbe();
+        if(instance!=null)instance.handler.removeCallbacks(instance.probeExpiry);
+    }
+    @Override public void onCreate(){
+        super.onCreate();
+        diagnostics.created();
+    }
+    @Override protected void onServiceConnected(){
+        super.onServiceConnected();
+        instance=this;
+        reset();
+        boolean valid=false;
+        try{
+            AccessibilityServiceInfo info=getServiceInfo();
+            if(info!=null){
+                // Explicitly retain the minimal event subscription declared in XML.
+                info.eventTypes=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+                info.feedbackType=AccessibilityServiceInfo.FEEDBACK_GENERIC;
+                info.flags|=AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+                setServiceInfo(info);
+                valid=(info.getCapabilities()&AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT)!=0;
+            }
+        }catch(RuntimeException ignored){ /* status only, no logs */ }
+        diagnostics.connected(valid);
+    }
     private void begin(){
         reset();armed=true;handler.postDelayed(expiry,120000);
     }
@@ -39,8 +79,14 @@ public final class ProfileService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent event){
         // Never read event text, event source or window nodes here. The sole
         // event subscription tracks window identity only during an armed test.
-        if(!armed&&!reading&&!showingResult)return;
+        // A separate, explicitly started probe counts only an event from our
+        // own UI. It never reads the event text, source, class or window ID.
         if(event.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)return;
+        if(diagnostics.probe==ServiceDiagnostics.Probe.WAITING){
+            CharSequence sourcePackage=event.getPackageName();
+            diagnostics.event(sourcePackage!=null&&getPackageName().contentEquals(sourcePackage));
+        }
+        if(!armed&&!reading&&!showingResult)return;
         String p=event.getPackageName()==null?"":event.getPackageName().toString();
         if(p.equals(getPackageName()))return; // our own overlay does not replace target
         int w=event.getWindowId();
@@ -152,7 +198,11 @@ public final class ProfileService extends AccessibilityService {
         p.addView(action("Fechar resultado",this::reset));addOverlay(p,true);
         handler.postDelayed(expiry,45000);
     }
-    @Override public void onInterrupt(){reset();}
-    @Override public boolean onUnbind(android.content.Intent intent){reset();instance=null;return super.onUnbind(intent);}
-    @Override public void onDestroy(){reset();instance=null;super.onDestroy();}
+    @Override public void onInterrupt(){diagnostics.interrupted=true;reset();}
+    private void disconnected(){
+        reset();handler.removeCallbacks(probeExpiry);
+        if(instance==this||instance==null){instance=null;diagnostics.disconnected();}
+    }
+    @Override public boolean onUnbind(android.content.Intent intent){disconnected();return super.onUnbind(intent);}
+    @Override public void onDestroy(){disconnected();super.onDestroy();}
 }
