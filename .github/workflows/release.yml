@@ -39,6 +39,9 @@ jobs:
             exit 1
           fi
           node tests/core-test.cjs
+          mkdir -p "$RUNNER_TEMP/profile-tests"
+          javac -d "$RUNNER_TEMP/profile-tests" app/src/main/java/br/com/minhaagenda/app/ProfileRules.java tests/ProfileRulesTest.java
+          java -cp "$RUNNER_TEMP/profile-tests" br.com.minhaagenda.app.ProfileRulesTest
       - name: Instalar componentes Android
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"

@@ -114,3 +114,15 @@ assert.equal(viewportCSS['--agenda-visible-height'],'844px');
 assert.equal(viewportCSS['--agenda-visible-top'],'0px');
 assert.match(html,/\.modal-overlay\{top:var\(--agenda-visible-top\)/);
 console.log('PASS — rolagem do campo focado e ajuste da área visível ao abrir/fechar o teclado.');
+
+// Import is a draft: no records are added until the normal form is submitted.
+const beforeImport=run('JSON.stringify(data)');
+run('window.importWhatsAppContact("Cliente Teste","+5519900000000")');
+assert.equal(el('newName').value,'Cliente Teste');
+assert.equal(el('newPhone').value,'+5519900000000');
+assert.equal(run('JSON.stringify(data)'),beforeImport);
+run('window.importWhatsAppContact("","123")');
+assert.equal(el('newName').value,'');
+assert.equal(el('newPhone').value,'');
+assert.equal(run('JSON.stringify(data)'),beforeImport);
+console.log('PASS — importação preenche somente rascunho; falha deixa campos livres.');

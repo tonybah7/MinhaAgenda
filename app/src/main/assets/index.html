@@ -178,7 +178,7 @@ function hero(){
 }
 function renderHome(){
  const today=byDay(localDay()),count=today.filter(a=>a.status!=="cancelled").length;
- $("main").innerHTML=hero()+'<div class="actions">'+btn("Novo agendamento","new","plus","primary full")+btn("Quanto tempo tenho?","next","clock","secondary full")+'</div><div class="sectionhead"><h2>Agenda de hoje</h2><span class="count">'+count+' '+(count===1?"horário":"horários")+'</span></div><div class="list">'+(today.length?today.map(bookingCard).join(""):empty("Nenhuma cliente hoje","Marque um atendimento ou consulte outro dia."))+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px">'+btn("Ver calendário","agenda","calendar","secondary small")+'</div>';
+ $("main").innerHTML=hero()+'<div class="actions">'+btn("Novo agendamento","new","plus","primary full")+(N?btn("Agendar pelo WhatsApp","waImport","whatsapp","secondary full"):"")+btn("Quanto tempo tenho?","next","clock","secondary full")+'</div><div class="sectionhead"><h2>Agenda de hoje</h2><span class="count">'+count+' '+(count===1?"horário":"horários")+'</span></div><div class="list">'+(today.length?today.map(bookingCard).join(""):empty("Nenhuma cliente hoje","Marque um atendimento ou consulte outro dia."))+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px">'+btn("Ver calendário","agenda","calendar","secondary small")+'</div>';
 }
 function renderCalendar(){
  let y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),offset=first.getDay(),days=new Date(y,m+1,0).getDate(),cells=[];
@@ -272,6 +272,14 @@ function closeModal(){
 }
 function formError(msg){const e=$("formError");if(e){e.hidden=false;e.textContent=msg;e.scrollIntoView({block:"nearest"})}}
 function field(label,content,help=""){return '<div class="field"><label>'+label+'</label>'+content+(help?'<small>'+help+'</small>':'')+'</div>'}
+window.importWhatsAppContact=function(rawName,rawPhone){
+ const name=String(rawName||"").trim().slice(0,100);
+ let phone=phoneNormalize(rawPhone);if(!phoneValid(phone))phone="";
+ const existing=phone&&data.clients.find(c=>c.phone===phone);
+ formBooking(null,existing?existing.id:null);
+ if(!existing){$("newName").value=name;$("newPhone").value=phone?"+"+phone:"";}
+ toast(existing?"Cliente já cadastrada. Confira o horário.":name||phone?"Confira os dados reconhecidos antes de salvar.":"Contato não reconhecido. Preencha manualmente.");
+};
 function formBooking(a=null,chosen=null,day=null){
  const existing=a?client(a.clientId):chosen?client(chosen):null;
  const now=new Date(),rounded=new Date(now.getTime()+15*60000);rounded.setMinutes(Math.floor(rounded.getMinutes()/5)*5,0,0);
@@ -315,7 +323,7 @@ function renderNext(){
 }
 function renderSettings(){
  const active=N&&permission.notifications&&permission.exact;
- showModal("Configurações",'<div class="detailbox"><div class="detailrow">'+icon("bell")+'<div><strong style="color:var(--ink)">Lembretes da agenda</strong><p class="settings-copy" style="margin:4px 0 0">'+(N?(active?"Ativados. Você receberá avisos mesmo fora do aplicativo.":(!permission.notifications?"Notificações desativadas.":"Alarmes exatos desativados: os avisos podem atrasar.")):"Na prévia do navegador, os avisos só funcionam com a página aberta. A versão Android usa alarmes do sistema.")+'</p></div></div>'+(N?btn(active?"Testar lembrete":"Ativar lembretes",active?"test":"enable","bell","primary full"):"")+'</div><div class="sectionhead"><h2>Antecedência</h2></div><div class="settings-row"><div><strong>Avisar antes</strong><small>De todos os atendimentos</small></div><select id="lead" aria-label="Minutos de antecedência">'+[10,15,30,60].map(n=>'<option value="'+n+'" '+(data.lead===n?"selected":"")+'>'+n+' min</option>').join("")+'</select></div><div class="sectionhead"><h2>Seus dados</h2></div><p class="settings-copy">A agenda fica somente neste aparelho. Guarde uma cópia em local seguro para trocar de celular ou recuperar seus dados.</p><div class="stack">'+btn("Salvar cópia de segurança","backup","download","secondary full")+btn("Restaurar cópia de segurança","restore","upload","secondary full")+'</div><p class="settings-copy">A cópia contém nomes, telefones e horários. Não compartilhe o arquivo sem necessidade. A restauração substitui a agenda atual.</p><div class="divider"></div>'+(N?btn("Verificar atualizações","updates","download","secondary full"):"")+'<p class="settings-copy">Minha Agenda · versão 1.3<br>Sem mensalidade, sem conta e sem anúncios.</p>',"settings");
+ showModal("Configurações",'<div class="detailbox"><div class="detailrow">'+icon("bell")+'<div><strong style="color:var(--ink)">Lembretes da agenda</strong><p class="settings-copy" style="margin:4px 0 0">'+(N?(active?"Ativados. Você receberá avisos mesmo fora do aplicativo.":(!permission.notifications?"Notificações desativadas.":"Alarmes exatos desativados: os avisos podem atrasar.")):"Na prévia do navegador, os avisos só funcionam com a página aberta. A versão Android usa alarmes do sistema.")+'</p></div></div>'+(N?btn(active?"Testar lembrete":"Ativar lembretes",active?"test":"enable","bell","primary full"):"")+'</div><div class="sectionhead"><h2>Antecedência</h2></div><div class="settings-row"><div><strong>Avisar antes</strong><small>De todos os atendimentos</small></div><select id="lead" aria-label="Minutos de antecedência">'+[10,15,30,60].map(n=>'<option value="'+n+'" '+(data.lead===n?"selected":"")+'>'+n+' min</option>').join("")+'</select></div><div class="sectionhead"><h2>Seus dados</h2></div><p class="settings-copy">A agenda fica somente neste aparelho. Guarde uma cópia em local seguro para trocar de celular ou recuperar seus dados.</p><div class="stack">'+btn("Salvar cópia de segurança","backup","download","secondary full")+btn("Restaurar cópia de segurança","restore","upload","secondary full")+'</div><p class="settings-copy">A cópia contém nomes, telefones e horários. Não compartilhe o arquivo sem necessidade. A restauração substitui a agenda atual.</p><div class="divider"></div>'+(N?'<div class="stack">'+btn("Desativar importação do WhatsApp","waImportStop","whatsapp","secondary full")+btn("Verificar atualizações","updates","download","secondary full")+'</div>':"")+'<p class="settings-copy">Minha Agenda · versão 1.4<br>Sem mensalidade, sem conta e sem anúncios.</p>',"settings");
  $("lead").addEventListener("change",e=>{let d=clone();d.lead=Number(e.target.value);if(save(d)){toast("Lembrete atualizado.");render()}else e.target.value=data.lead})
 }
 function confirmAction(title,copy,act,label){showModal(title,'<p class="settings-copy" style="color:var(--ink);font-size:17px">'+esc(copy)+'</p><div class="stack">'+btn(label,act,"check","danger full")+btn("Voltar","close","x","secondary full")+'</div>',"confirm")}
@@ -334,6 +342,8 @@ function handle(act){
  case "newClient":formClient();break;case "detail":detail(a);break;case "edit":if(a)formBooking(a);break;
  case "client":clientDetail(c);break;case "editClient":if(c)formClient(c);break;case "again":formBooking(null,value);break;
  case "wa":wa(value);break;
+ case "waImport":if(N)N.prepareWhatsAppImport();break;
+ case "waImportStop":if(N)N.stopWhatsAppImport();break;
  case "remind":if(a){const cl=client(a.clientId);wa(a.clientId,"Olá, "+cl.name.split(" ")[0]+"! Tudo bem? Passando para lembrar do seu atendimento no dia "+shortDate(a.date)+", às "+a.time+". Até lá!")}break;
  case "updates":if(N)N.checkUpdates();break;case "next":renderNext();break;case "close":closeModal();break;case "settings":renderSettings();break;
  case "prevMonth":month=new Date(month.getFullYear(),month.getMonth()-1,1);render();break;

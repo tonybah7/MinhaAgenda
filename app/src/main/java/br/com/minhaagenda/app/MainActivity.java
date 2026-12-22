@@ -65,15 +65,15 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) { return !ASSET.equals(req.getUrl().toString()); }
             @Override public void onPageFinished(WebView v,String url) {
                 if(!ASSET.equals(url)) return;
-                ready=true; updateStatus(); openPending(); updates.check(false);
+                ready=true; updateStatus(); openPending(); openImported(); updates.check(false);
             }
         });
         setContentView(root);
         root.requestApplyInsets();
         web.loadUrl(ASSET);
     }
-    @Override protected void onResume() { super.onResume(); if(updates!=null) updates.resume(); Reminders.reschedule(this); updateStatus(); }
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); pendingAppointment=intent.getStringExtra("appointment"); openPending(); }
+    @Override protected void onResume() { super.onResume(); if(updates!=null) updates.resume(); Reminders.reschedule(this); updateStatus(); openImported(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); pendingAppointment=intent.getStringExtra("appointment"); openPending(); openImported(); }
     @Override public void onBackPressed() { if(ready) web.evaluateJavascript("window.agendaBack()",null); else super.onBackPressed(); }
     private void updateStatus(){ if(ready) web.evaluateJavascript("window.refreshPermissions(); window.tick()",null); }
     private void openPending() {
@@ -82,10 +82,42 @@ public class MainActivity extends Activity {
             pendingAppointment=null;
         }
     }
+    private void openImported(){
+        if(!ready)return;
+        ProfileImportService.Imported imported=ProfileImportService.takePending();
+        if(imported!=null)web.evaluateJavascript("window.importWhatsAppContact("+JSONObject.quote(imported.name)+","+JSONObject.quote(imported.phone)+")",null);
+    }
+    private boolean importAuthorized(){
+        String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        ComponentName target=new ComponentName(this,ProfileImportService.class);
+        if(enabled!=null)for(String item:enabled.split(":"))if(target.equals(ComponentName.unflattenFromString(item)))return true;
+        return false;
+    }
+    private void prepareWhatsAppImport(){
+        if(!ProfileImportService.connected()){
+            boolean authorized=importAuthorized();
+            new AlertDialog.Builder(this).setTitle(authorized?"Serviço ainda não conectado":"Ativar importação experimental")
+                .setMessage(authorized?"O Android informa que a permissão está ativa, mas o serviço não se conectou. Tente desativar e reativar Minha Agenda na acessibilidade.":"Para usar o botão flutuante, autorize Minha Agenda nos serviços de acessibilidade. A leitura acontece apenas ao tocar no botão, no perfil escolhido. Depois volte aqui.")
+                .setPositiveButton("Acessibilidade",(dialog,which)->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton("Cancelar",null).show();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Importar contato do WhatsApp")
+            .setMessage("Abra o perfil individual da cliente (não a conversa) e toque em Importar contato. O botão ficará disponível no WhatsApp por até 2 minutos. Nada será salvo nem enviado automaticamente.")
+            .setPositiveButton("Preparar e sair",(dialog,which)->{
+                if(ProfileImportService.arm()){moveTaskToBack(true);}
+                else toast("Serviço não conectado. Tente novamente.");
+            }).setNegativeButton("Cancelar",null).show();
+    }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){super.onRequestPermissionsResult(r,p,grant); Reminders.reschedule(this);updateStatus();}
     private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
     private void go(Intent i){try {startActivity(i);} catch(Exception e){toast("Não foi possível abrir esta opção.");}}
     private class Bridge {
+        @JavascriptInterface public void prepareWhatsAppImport(){runOnUiThread(()->MainActivity.this.prepareWhatsAppImport());}
+        @JavascriptInterface public void stopWhatsAppImport(){runOnUiThread(()->{
+            if(ProfileImportService.stop())toast("Importação desativada.");
+            else go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        });}
         @JavascriptInterface public String getData(){return Reminders.prefs(MainActivity.this).getString("data",Reminders.DEFAULT);}
         @JavascriptInterface public boolean saveData(String raw){
             try {
