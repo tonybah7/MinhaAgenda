@@ -48,7 +48,12 @@ final class ProfileRules {
     static final class Result {
         final Set<String> names=new LinkedHashSet<>(), phones=new LinkedHashSet<>();
         void add(String viewId,String text){
-            String p=phone(text,phoneId(viewId)); if(p!=null)phones.add(p);
+            String p=phone(text,phoneId(viewId));
+            if(p!=null){
+                String digits=p.startsWith("+")?p.substring(1):p;
+                if(p.startsWith("+")){phones.remove(digits);phones.add(p);}
+                else if(!phones.contains("+"+digits))phones.add(p);
+            }
             String n=name(text,nameId(viewId)); if(n!=null)names.add(n);
         }
         String singleName(){return names.size()==1?names.iterator().next():null;}

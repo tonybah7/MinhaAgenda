@@ -19,6 +19,20 @@ public final class ProfileRulesTest {
         r.add("misc","+55 19 90000-0001");
         check(r.singlePhone()==null);
         r.clear();check(r.names.isEmpty()&&r.phones.isEmpty());
+        // Saved contact: explicit local display name and number field; no ~ required.
+        r.add("com.whatsapp:id/contact_info_display_name","Cliente Salva");
+        r.add("com.whatsapp:id/contact_info_phone_number","5519900000000");
+        r.add("com.whatsapp:id/contact_info_header_phone","+55 19 90000-0000");
+        check("Cliente Salva".equals(r.singleName()));
+        check("+5519900000000".equals(r.singlePhone()));
+        check(!ProfileRules.nameId("com.whatsapp:id/message_text"));
+        r.clear();
+        // Unsaved contact: profile name with ~ and a visible international phone.
+        r.add("header","~ Cliente Nova");
+        r.add("header","+55 19 90000-0001");
+        check("Cliente Nova".equals(r.singleName()));
+        check("+5519900000001".equals(r.singlePhone()));
+        r.clear();
         check(ProfileRules.phone("12:34",true)==null);
         check(ProfileRules.name("WhatsApp",true)==null);
         System.out.println("PASS: restrição de perfil, normalização, ambiguidade e descarte.");

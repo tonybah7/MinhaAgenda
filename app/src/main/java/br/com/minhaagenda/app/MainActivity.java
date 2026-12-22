@@ -103,11 +103,22 @@ public class MainActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle("Importar contato do WhatsApp")
-            .setMessage("Abra o perfil individual da cliente (não a conversa) e toque em Importar contato. O botão ficará disponível no WhatsApp por até 2 minutos. Nada será salvo nem enviado automaticamente.")
-            .setPositiveButton("Preparar e sair",(dialog,which)->{
-                if(ProfileImportService.arm()){moveTaskToBack(true);}
-                else toast("Serviço não conectado. Tente novamente.");
-            }).setNegativeButton("Cancelar",null).show();
+            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Nada é salvo automaticamente.\n\nÚltimo teste: "+ProfileImportService.status())
+            .setPositiveButton("WhatsApp",(dialog,which)->launchImport("com.whatsapp"))
+            .setNeutralButton("WhatsApp Business",(dialog,which)->launchImport("com.whatsapp.w4b"))
+            .setNegativeButton("Cancelar",null).show();
+    }
+    private void launchImport(String target){
+        Intent launch=getPackageManager().getLaunchIntentForPackage(target);
+        if(launch==null){toast("Esta versão do WhatsApp não está instalada.");return;}
+        if(!ProfileImportService.arm(target)){toast("Serviço não conectado. Tente novamente.");return;}
+        try{
+            startActivity(launch);
+            ProfileImportService.afterLaunch();
+        }catch(RuntimeException ignored){
+            ProfileImportService.cancelImport();
+            toast("Não foi possível abrir o WhatsApp.");
+        }
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){super.onRequestPermissionsResult(r,p,grant); Reminders.reschedule(this);updateStatus();}
     private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
