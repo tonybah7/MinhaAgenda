@@ -36,6 +36,7 @@ jobs:
             exit 1
           fi
           node tests/core-test.cjs
+      - uses: android-actions/setup-android@v3
       - name: Instalar componentes Android
         run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Compilar com a assinatura original

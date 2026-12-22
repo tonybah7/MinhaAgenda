@@ -22,6 +22,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
       - name: Testar lógica da agenda
         run: node tests/core-test.cjs
       - name: Compilar APK de teste (não publicado)
