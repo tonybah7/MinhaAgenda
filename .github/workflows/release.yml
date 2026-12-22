@@ -1,6 +1,8 @@
 name: Compilar e publicar APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -8,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publicar-apk]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

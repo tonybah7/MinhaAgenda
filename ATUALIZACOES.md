@@ -9,3 +9,5 @@
 7. No celular, abra a agenda ou Configurações > Verificar atualizações. Aceite o download e confirme a instalação no Android. Pode ser necessário permitir instalação por esta fonte. Teste se os dados e lembretes foram preservados.
 
 O app consulta apenas releases públicas por HTTPS, verifica pacote, versão e assinatura do APK, e usa o instalador do Android. Nenhum dado de cliente é enviado. A compilação Android e o fluxo GitHub ainda precisam ser testados no ambiente real. A disponibilidade de instalação externa depende das regras do Android e do aparelho.
+
+**Publicação pelo Git:** um commit na branch main cuja mensagem contenha `[publicar-apk]` também inicia o fluxo assinado, que executa os mesmos testes antes de publicar. Commits comuns apenas validam o projeto. As dependências Maven Central podem ser obtidas pelo espelho oficial do Google Cloud.
