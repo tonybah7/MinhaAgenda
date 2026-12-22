@@ -365,6 +365,7 @@ public final class ProfileImportService extends AccessibilityService {
             if(result.singlePhone()!=null)p.addView(label(result.singlePhone(),17));
         }
         String name=result==null?null:result.singleName(),phone=result==null?null:result.singlePhone();
+        if(name==null&&phone!=null)p.addView(label("Se estiver salvo no celular, a agenda pode buscar o nome pelo telefone ao continuar.",13));
         p.addView(label("Nada será salvo sem sua confirmação na agenda.",13));
         p.addView(action(name==null&&phone==null?"Preencher manualmente":"Agendar cliente",()->openAgenda(name,phone)));
         p.addView(action("Cancelar",this::reset));addOverlay(p,true);

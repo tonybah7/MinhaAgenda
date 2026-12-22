@@ -21,7 +21,9 @@ public class MainActivity extends Activity {
     private boolean ready=false;
     private String pendingAppointment;
     private String exportData;
-    private static final int EXPORT=41, IMPORT=42, NOTIFY=43;
+    private static final int EXPORT=41, IMPORT=42, NOTIFY=43, CONTACT_LOOKUP=44;
+    private ProfileImportService.Imported pendingContactLookup;
+    private int contactLookupGeneration=0;
     private static final String ASSET="file:///android_asset/index.html";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -85,7 +87,43 @@ public class MainActivity extends Activity {
     private void openImported(){
         if(!ready)return;
         ProfileImportService.Imported imported=ProfileImportService.takePending();
-        if(imported!=null)web.evaluateJavascript("window.importWhatsAppContact("+JSONObject.quote(imported.name)+","+JSONObject.quote(imported.phone)+")",null);
+        if(imported==null)return;
+        final int generation=++contactLookupGeneration;
+        pendingContactLookup=null;
+        if(!imported.name.trim().isEmpty()||SavedContactRules.canonical(imported.phone)==null){
+            displayImported(imported,imported.name);return;
+        }
+        if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED){
+            lookupImported(imported,generation);return;
+        }
+        // Optional, user-initiated lookup, only after a profile import has returned.
+        // Do not request this permission for contacts OCR has already recognised.
+        AlertDialog prompt=new AlertDialog.Builder(this).setTitle("Buscar nome nos contatos?")
+            .setMessage("O telefone foi identificado, mas falta o nome. Se você permitir, a Minha Agenda consulta somente esse número nos contatos do Android. A permissão de contatos é opcional e pode ser revogada. Não copiamos sua lista nem enviamos os dados.")
+            .setPositiveButton("Consultar contatos",(dialog,which)->{
+                pendingContactLookup=imported;
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT_LOOKUP);
+            })
+            .setNegativeButton("Preencher manualmente",(dialog,which)->displayImported(imported,imported.name))
+            .setOnCancelListener(dialog->displayImported(imported,imported.name)).create();
+        prompt.show();
+    }
+    private void displayImported(ProfileImportService.Imported imported,String name){
+        if(!ready||isFinishing()||isDestroyed())return;
+        if(SystemClock.elapsedRealtime()>=imported.expires){toast("Importação expirou. Tente novamente.");return;}
+        web.evaluateJavascript("window.importWhatsAppContact("+JSONObject.quote(name==null?"":name)+","+JSONObject.quote(imported.phone)+")",null);
+    }
+    private void lookupImported(ProfileImportService.Imported imported,int generation){
+        if(SystemClock.elapsedRealtime()>=imported.expires){displayImported(imported,imported.name);return;}
+        new Thread(()->{
+            final String saved=SavedContactLookup.findName(this,imported.phone);
+            runOnUiThread(()->{
+                if(generation!=contactLookupGeneration||isFinishing()||isDestroyed())return;
+                displayImported(imported,saved==null?imported.name:saved);
+                if(saved!=null&&SystemClock.elapsedRealtime()<imported.expires)toast("Nome encontrado nos contatos. Confira antes de salvar.");
+                else if(SystemClock.elapsedRealtime()<imported.expires)toast("Nome não encontrado nos contatos do Android. Preencha manualmente.");
+            });
+        },"agenda-contact-lookup").start();
     }
     private boolean importAuthorized(){
         String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -103,7 +141,7 @@ public class MainActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle("Importar contato do WhatsApp")
-            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Se faltar nome ou telefone, o Android 14+ poderá capturar temporariamente somente a janela do perfil para OCR local. Nada é salvo automaticamente. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto reconhecido.\n\nÚltimo teste: "+ProfileImportService.status())
+            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Se faltar nome ou telefone, o Android 14+ poderá capturar temporariamente somente a janela do perfil para OCR local. Se o nome continuar ausente, você pode consultar o contato salvo no Android. Nada é salvo automaticamente. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto reconhecido.\n\nÚltimo teste: "+ProfileImportService.status())
             .setPositiveButton("WhatsApp",(dialog,which)->launchImport("com.whatsapp"))
             .setNeutralButton("WhatsApp Business",(dialog,which)->launchImport("com.whatsapp.w4b"))
             .setNegativeButton("Cancelar",null).show();
@@ -120,7 +158,18 @@ public class MainActivity extends Activity {
             toast("Não foi possível abrir o WhatsApp.");
         }
     }
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){super.onRequestPermissionsResult(r,p,grant); Reminders.reschedule(this);updateStatus();}
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){
+        super.onRequestPermissionsResult(r,p,grant);
+        if(r==CONTACT_LOOKUP){
+            ProfileImportService.Imported imported=pendingContactLookup;pendingContactLookup=null;
+            if(imported!=null){
+                if(grant.length>0&&grant[0]==PackageManager.PERMISSION_GRANTED)lookupImported(imported,contactLookupGeneration);
+                else displayImported(imported,imported.name);
+            }
+            return;
+        }
+        Reminders.reschedule(this);updateStatus();
+    }
     private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
     private void go(Intent i){try {startActivity(i);} catch(Exception e){toast("Não foi possível abrir esta opção.");}}
     private class Bridge {

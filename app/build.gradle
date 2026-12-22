@@ -7,8 +7,8 @@ android {
         applicationId 'br.com.minhaagenda.app'
         minSdk 26
         targetSdk 35
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
         def repo = providers.gradleProperty('updateRepo').orElse('').get()
         if (repo && !(repo ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) throw new GradleException('updateRepo invalido')
         buildConfigField 'String', 'UPDATE_REPO', '"' + repo + '"'
