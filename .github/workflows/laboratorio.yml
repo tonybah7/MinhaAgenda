@@ -1,0 +1,50 @@
+name: Compilar laboratório independente
+on:
+  push:
+    branches: [laboratorio-contatos]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/laboratorio-contatos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Testar regras e isolamento
+        run: |
+          mkdir -p /tmp/lab-tests
+          javac -d /tmp/lab-tests laboratorio/app/src/main/java/br/com/minhaagenda/laboratorio/ProfileRules.java laboratorio/tests/ProfileRulesTest.java
+          java -cp /tmp/lab-tests br.com.minhaagenda.laboratorio.ProfileRulesTest
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          p=E.parse('laboratorio/app/src/main/AndroidManifest.xml')
+          assert not p.findall('uses-permission')
+          assert p.find('application').get('{http://schemas.android.com/apk/res/android}allowBackup')=='false'
+          print('PASS: nenhuma permissão de internet, contatos ou armazenamento.')
+          PY
+      - name: Compilar APK de laboratório
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;34.0.0'
+          gradle -p laboratorio --no-daemon assembleDebug
+          cp laboratorio/app/build/outputs/apk/debug/app-debug.apk MinhaAgenda-Laboratorio.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify MinhaAgenda-Laboratorio.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions MinhaAgenda-Laboratorio.apk
+          if "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions MinhaAgenda-Laboratorio.apk | grep -E 'android.permission.(INTERNET|READ_CONTACTS|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)'; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MinhaAgenda-Laboratorio
+          path: MinhaAgenda-Laboratorio.apk
+          if-no-files-found: error
+          retention-days: 30

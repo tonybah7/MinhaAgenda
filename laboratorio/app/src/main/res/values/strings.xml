@@ -1,0 +1,3 @@
+<resources>
+ <string name="service_description">Teste manual de um perfil escolhido no WhatsApp. Apenas após preparar e tocar no botão de teste. Não lê conversas, não grava dados e não usa internet. Desative após o teste.</string>
+</resources>
