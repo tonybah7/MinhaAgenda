@@ -3,6 +3,8 @@ package br.com.minhaagenda.app;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Intent;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.hardware.HardwareBuffer;
@@ -32,7 +34,6 @@ public final class ProfileImportService extends AccessibilityService {
     private int windowId=-1, epoch=0;
     private View overlay;
     private OcrAttempt activeOcr;
-    private final Runnable expiry=()->reset();
     private static Imported pending;
     static final class Imported {
         final String name, phone;
@@ -90,13 +91,24 @@ public final class ProfileImportService extends AccessibilityService {
     private void begin(String selected){
         pending=null;reset();target=selected;armed=true;
         lastStatus="Aguardando a abertura do WhatsApp.";
-        handler.postDelayed(expiry,120000);
+
     }
     private void reset(){
         epoch++;armed=false;reading=false;showingResult=false;
         if(activeOcr!=null){activeOcr.discard();activeOcr=null;}
         pkg="";activity="";target="";targetSeen=false;windowId=-1;
-        handler.removeCallbacks(expiry);removeOverlay();
+        removeOverlay();
+    }
+    // Preserve the explicit session, but clear all transient results when leaving the profile.
+    private void rearm(boolean visible){
+        epoch++;armed=true;reading=false;showingResult=false;
+        if(activeOcr!=null){activeOcr.discard();activeOcr=null;}
+        removeOverlay();
+        if(visible&&target.equals(pkg))showButton();
+    }
+    private void retryProfile(){
+        rearm(true);
+        Toast.makeText(this,"Abra o perfil da cliente no WhatsApp e toque em Importar contato.",Toast.LENGTH_LONG).show();
     }
     private void removeOverlay(){
         if(overlay!=null){
@@ -113,13 +125,13 @@ public final class ProfileImportService extends AccessibilityService {
         String p=event.getPackageName()==null?"":event.getPackageName().toString();
         if(p.equals(getPackageName())){
             // The agenda itself is not a target; our overlay events alone are ignored.
-            if(targetSeen&&MainActivity.class.getName().contentEquals(event.getClassName()==null?"":event.getClassName()))reset();
+            if(targetSeen&&MainActivity.class.getName().contentEquals(event.getClassName()==null?"":event.getClassName())){rearm(false);pkg="";activity="";windowId=-1;}
             return;
         }
         int w=event.getWindowId();
         String c=event.getClassName()==null?"":event.getClassName().toString();
         if(!p.equals(target)){
-            if(reading||showingResult){reset();return;}
+            if(reading||showingResult)rearm(false);
             // During the transition from the agenda, do not cancel the explicit
             // launch fallback. Once WhatsApp is observed, hide when leaving it.
             pkg="";activity="";windowId=-1;
@@ -128,8 +140,8 @@ public final class ProfileImportService extends AccessibilityService {
         }
         targetSeen=true;
         if(reading||showingResult){
-            if(!p.equals(pkg)||w!=windowId||(!c.equals(activity)&&c.startsWith("com.whatsapp.")))reset();
-            return;
+            if(!p.equals(pkg)||w!=windowId||(!c.equals(activity)&&c.startsWith("com.whatsapp.")))rearm(false);
+            else return;
         }
         if(!p.equals(pkg)||w!=windowId||c.startsWith("com.whatsapp."))activity=c;
         pkg=p;windowId=w;
@@ -182,18 +194,17 @@ public final class ProfileImportService extends AccessibilityService {
     }
     private void readOnce(){
         if(!armed)return;
-        if(!ProfileRules.whatsapp(pkg)||!pkg.equals(target)){
-            armed=false;reading=true;handler.removeCallbacks(expiry);
-            showResult("O Android não confirmou a janela do WhatsApp. Nenhum dado foi lido.",null);
+        if(!ProfileRules.whatsapp(pkg)||!pkg.equals(target)||!ProfileRules.profile(pkg,activity)){
+            Toast.makeText(this,"Abra o perfil da cliente no WhatsApp e toque em Importar contato.",Toast.LENGTH_LONG).show();
             return;
         }
         String expectedPackage=pkg,expectedClass=activity;int expectedWindow=windowId,token=epoch;
-        armed=false;reading=true;removeOverlay();handler.removeCallbacks(expiry);
+        armed=false;reading=true;removeOverlay();
         // Remove the touchable overlay before requesting the active window.
         handler.postDelayed(()->{
             if(!reading||epoch!=token)return;
             if(!ProfileRules.profile(expectedPackage,expectedClass)){
-                showResult("Tela de perfil não reconhecida. Nenhum texto lido.",null);return;
+                retryProfile();return;
             }
             AccessibilityNodeInfo root=null;
             ProfileRules.Result result=new ProfileRules.Result();
@@ -202,13 +213,13 @@ public final class ProfileImportService extends AccessibilityService {
                 root=Build.VERSION.SDK_INT>=33?getRootInActiveWindow(0):getRootInActiveWindow();
                 if(root==null||!expectedPackage.contentEquals(root.getPackageName())||root.getWindowId()!=expectedWindow
                     ||!expectedPackage.equals(pkg)||!expectedClass.equals(activity)){
-                    showResult("Janela mudou ou está indisponível. Nenhum texto lido.",null);return;
+                    retryProfile();return;
                 }
                 // Only visit visible nodes of a verified individual profile.
                 // Below the header, only explicit phone fields are eligible.
                 // No credential, message, conversation, description or hidden text is read.
                 Rect bounds=new Rect();root.getBoundsInScreen(bounds);
-                if(bounds.isEmpty()){showResult("Perfil sem área visível.",null);return;}
+                if(bounds.isEmpty()){retryProfile();return;}
                 int bottom=bounds.top+(int)(bounds.height()*0.55);
                 collect(root,bounds,bottom,0,new int[]{180},result);
                 if(result.singleName()==null||result.singlePhone()==null){
@@ -257,7 +268,7 @@ public final class ProfileImportService extends AccessibilityService {
             if(done)return;
             boolean valid=verified();done=true;handler.removeCallbacks(timeout);
             if(activeOcr==this)activeOcr=null;
-            try{if(valid)showResult(message,result);else if(reading&&epoch==token)reset();}
+            try{if(valid)showResult(message,result);else if(reading&&epoch==token)retryProfile();}
             finally{result.clear();}
         }
         void start(){
@@ -356,20 +367,42 @@ public final class ProfileImportService extends AccessibilityService {
         }
     }
     private void showResult(String message,ProfileRules.Result result){
-        if(!reading)return;reading=false;showingResult=true;
-        LinearLayout p=panel();p.addView(label("Resultado local",20));p.addView(label(message,14));
-        if(result!=null){
-            p.addView(label("Nome: "+result.nameState(),16));
-            if(result.singleName()!=null)p.addView(label(result.singleName(),17));
-            p.addView(label("Telefone: "+result.phoneState(),16));
-            if(result.singlePhone()!=null)p.addView(label(result.singlePhone(),17));
-        }
-        String name=result==null?null:result.singleName(),phone=result==null?null:result.singlePhone();
-        if(name==null&&phone!=null)p.addView(label("Se estiver salvo no celular, a agenda pode buscar o nome pelo telefone ao continuar.",13));
-        p.addView(label("Nada será salvo sem sua confirmação na agenda.",13));
-        p.addView(action(name==null&&phone==null?"Preencher manualmente":"Agendar cliente",()->openAgenda(name,phone)));
+        if(!reading)return;
+        final String name=result==null?null:result.singleName(),phone=result==null?null:result.singlePhone();
+        if(name==null&&phone!=null&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED){
+            final int token=epoch;
+            // Only this confirmed profile's exact number is queried, off the UI thread.
+            // Invalidate on navigation, cancellation, or a new attempt.
+            Runnable fallback=()->{if(reading&&epoch==token)showFinal(null,phone);};
+            handler.postDelayed(fallback,5000);
+            new Thread(()->{
+                String saved=SavedContactLookup.findName(this,phone);
+                handler.post(()->{
+                    handler.removeCallbacks(fallback);
+                    if(reading&&epoch==token)showFinal(saved,phone);
+                });
+            },"agenda-contact-name").start();
+        }else showFinal(name,phone);
+    }
+    private void showFinal(String name,String phone){
+        if(!reading)return;
+        // Verify the original individual profile remains in the foreground.
+        AccessibilityNodeInfo root=null;
+        try{
+            root=getRootInActiveWindow();
+            if(root==null||!target.contentEquals(root.getPackageName())||root.getWindowId()!=windowId||!ProfileRules.profile(pkg,activity)){
+                retryProfile();return;
+            }
+        }catch(RuntimeException ignored){retryProfile();return;}
+        finally{if(root!=null)root.recycle();}
+        reading=false;showingResult=true;
+        LinearLayout p=panel();
+        TextView title=label(name==null?"Nome não encontrado":name,20);
+        title.setTypeface(null,android.graphics.Typeface.BOLD);
+        p.addView(title);
+        p.addView(label(phone==null?"WhatsApp não encontrado":phone,17));
+        p.addView(action("Agendar cliente",()->openAgenda(name,phone)));
         p.addView(action("Cancelar",this::reset));addOverlay(p,true);
-        handler.postDelayed(expiry,45000);
     }
     private void openAgenda(String name,String phone){
         reset();
@@ -386,7 +419,7 @@ public final class ProfileImportService extends AccessibilityService {
         diagnostics.interrupted=true;
         // No audible feedback is in progress. Do not discard the explicitly
         // armed session simply because another accessibility feedback interrupted.
-        if(reading||showingResult)reset();
+        if(reading||showingResult){rearm(false);pkg="";activity="";windowId=-1;}
     }
     private void disconnected(){
         reset();pending=null;

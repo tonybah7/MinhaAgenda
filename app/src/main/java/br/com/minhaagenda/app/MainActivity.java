@@ -21,9 +21,8 @@ public class MainActivity extends Activity {
     private boolean ready=false;
     private String pendingAppointment;
     private String exportData;
-    private static final int EXPORT=41, IMPORT=42, NOTIFY=43, CONTACT_LOOKUP=44;
-    private ProfileImportService.Imported pendingContactLookup;
-    private int contactLookupGeneration=0;
+    private static final int EXPORT=41, IMPORT=42, NOTIFY=43, CONTACT_BEFORE_IMPORT=45;
+    private String pendingWhatsApp;
     private static final String ASSET="file:///android_asset/index.html";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -88,42 +87,12 @@ public class MainActivity extends Activity {
         if(!ready)return;
         ProfileImportService.Imported imported=ProfileImportService.takePending();
         if(imported==null)return;
-        final int generation=++contactLookupGeneration;
-        pendingContactLookup=null;
-        if(!imported.name.trim().isEmpty()||SavedContactRules.canonical(imported.phone)==null){
-            displayImported(imported,imported.name);return;
-        }
-        if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED){
-            lookupImported(imported,generation);return;
-        }
-        // Optional, user-initiated lookup, only after a profile import has returned.
-        // Do not request this permission for contacts OCR has already recognised.
-        AlertDialog prompt=new AlertDialog.Builder(this).setTitle("Buscar nome nos contatos?")
-            .setMessage("O telefone foi identificado, mas falta o nome. Se você permitir, a Minha Agenda consulta somente esse número nos contatos do Android. A permissão de contatos é opcional e pode ser revogada. Não copiamos sua lista nem enviamos os dados.")
-            .setPositiveButton("Consultar contatos",(dialog,which)->{
-                pendingContactLookup=imported;
-                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT_LOOKUP);
-            })
-            .setNegativeButton("Preencher manualmente",(dialog,which)->displayImported(imported,imported.name))
-            .setOnCancelListener(dialog->displayImported(imported,imported.name)).create();
-        prompt.show();
+        displayImported(imported,imported.name);
     }
     private void displayImported(ProfileImportService.Imported imported,String name){
         if(!ready||isFinishing()||isDestroyed())return;
         if(SystemClock.elapsedRealtime()>=imported.expires){toast("Importação expirou. Tente novamente.");return;}
         web.evaluateJavascript("window.importWhatsAppContact("+JSONObject.quote(name==null?"":name)+","+JSONObject.quote(imported.phone)+")",null);
-    }
-    private void lookupImported(ProfileImportService.Imported imported,int generation){
-        if(SystemClock.elapsedRealtime()>=imported.expires){displayImported(imported,imported.name);return;}
-        new Thread(()->{
-            final String saved=SavedContactLookup.findName(this,imported.phone);
-            runOnUiThread(()->{
-                if(generation!=contactLookupGeneration||isFinishing()||isDestroyed())return;
-                displayImported(imported,saved==null?imported.name:saved);
-                if(saved!=null&&SystemClock.elapsedRealtime()<imported.expires)toast("Nome encontrado nos contatos. Confira antes de salvar.");
-                else if(SystemClock.elapsedRealtime()<imported.expires)toast("Nome não encontrado nos contatos do Android. Preencha manualmente.");
-            });
-        },"agenda-contact-lookup").start();
     }
     private boolean importAuthorized(){
         String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -139,7 +108,7 @@ public class MainActivity extends Activity {
     private String installedWhatsApp(){
         return WhatsAppChoice.pick(canOpenWhatsApp(WhatsAppChoice.NORMAL),canOpenWhatsApp(WhatsAppChoice.BUSINESS),preferredWhatsApp());
     }
-    private static final String IMPORT_GUIDANCE="Abra o perfil individual da cliente e toque em Importar contato. O botão fica disponível por até 2 minutos. Se faltar informação, no Android 14+ poderá haver captura temporária do perfil para OCR local; nenhuma imagem é salva. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto. Nada é salvo automaticamente.";
+    private static final String IMPORT_GUIDANCE="Abra o perfil individual da cliente e toque em Importar contato. O botão permanece disponível no WhatsApp até agendar ou cancelar. Se faltar informação, no Android 14+ poderá haver captura temporária do perfil para OCR local; nenhuma imagem é salva. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto. Nada é salvo automaticamente.";
     private void prepareWhatsAppImport(){
         boolean normal=canOpenWhatsApp(WhatsAppChoice.NORMAL),business=canOpenWhatsApp(WhatsAppChoice.BUSINESS);
         if(!normal&&!business){toast("Nenhum WhatsApp disponível neste aparelho.");return;}
@@ -174,6 +143,24 @@ public class MainActivity extends Activity {
         else {rememberWhatsApp(pkg);toast("WhatsApp preferido atualizado.");}
     }
     private void launchImport(String target){
+        if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED
+            &&!getSharedPreferences(WA_PREFS,MODE_PRIVATE).getBoolean("contacts_prompted",false)){
+            new AlertDialog.Builder(this).setTitle("Identificar contatos salvos")
+                .setMessage("Se o nome não aparecer no WhatsApp, a agenda pode consultar somente o número escolhido nos contatos do celular. Essa permissão é opcional.")
+                .setPositiveButton("Permitir",(d,w)->{
+                    getSharedPreferences(WA_PREFS,MODE_PRIVATE).edit().putBoolean("contacts_prompted",true).apply();
+                    pendingWhatsApp=target;
+                    requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT_BEFORE_IMPORT);
+                })
+                .setNegativeButton("Continuar sem permitir",(d,w)->{
+                    getSharedPreferences(WA_PREFS,MODE_PRIVATE).edit().putBoolean("contacts_prompted",true).apply();
+                    launchImportNow(target);
+                }).show();
+            return;
+        }
+        launchImportNow(target);
+    }
+    private void launchImportNow(String target){
         Intent launch=getPackageManager().getLaunchIntentForPackage(target);
         if(launch==null){toast("Esta versão do WhatsApp não está instalada.");return;}
         if(!ProfileImportService.arm(target)){toast("Serviço não conectado. Tente novamente.");return;}
@@ -188,12 +175,9 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){
         super.onRequestPermissionsResult(r,p,grant);
-        if(r==CONTACT_LOOKUP){
-            ProfileImportService.Imported imported=pendingContactLookup;pendingContactLookup=null;
-            if(imported!=null){
-                if(grant.length>0&&grant[0]==PackageManager.PERMISSION_GRANTED)lookupImported(imported,contactLookupGeneration);
-                else displayImported(imported,imported.name);
-            }
+        if(r==CONTACT_BEFORE_IMPORT){
+            String target=pendingWhatsApp;pendingWhatsApp=null;
+            if(target!=null)launchImportNow(target);
             return;
         }
         Reminders.reschedule(this);updateStatus();
@@ -273,6 +257,7 @@ public class MainActivity extends Activity {
             try{startActivityForResult(i,IMPORT);}catch(Exception e){toast("Não foi possível abrir o arquivo.");}
         });}
         @JavascriptInterface public void checkUpdates(){runOnUiThread(()->updates.check(true));}
+        @JavascriptInterface public void diagnoseUpdates(){runOnUiThread(()->updates.diagnose());}
         @JavascriptInterface public void exit(){runOnUiThread(()->finish());}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
