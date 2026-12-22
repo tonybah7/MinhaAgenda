@@ -1,0 +1,155 @@
+package br.com.minhaagenda.app;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import org.json.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private Updates updates;
+    private boolean ready=false;
+    private String pendingAppointment;
+    private String exportData;
+    private static final int EXPORT=41, IMPORT=42, NOTIFY=43;
+    private static final String ASSET="file:///android_asset/index.html";
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        updates=new Updates(this);
+        pendingAppointment=getIntent().getStringExtra("appointment");
+        Reminders.channel(this);
+        web=new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#F8F5EF"));
+        // Android 15 enforces edge-to-edge: keep content above system bars and keyboard.
+        if(Build.VERSION.SDK_INT>=35) {
+            web.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                return insets;
+            });
+        }
+        WebSettings settings=web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        // A interface local não necessita de rede. Só o atualizador nativo usa HTTPS.
+        settings.setBlockNetworkLoads(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        web.addJavascriptInterface(new Bridge(),"NativeAgenda");
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) { return !ASSET.equals(req.getUrl().toString()); }
+            @Override public void onPageFinished(WebView v,String url) {
+                if(!ASSET.equals(url)) return;
+                ready=true; updateStatus(); openPending(); updates.check(false);
+            }
+        });
+        setContentView(web);
+        web.loadUrl(ASSET);
+    }
+    @Override protected void onResume() { super.onResume(); if(updates!=null) updates.resume(); Reminders.reschedule(this); updateStatus(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); pendingAppointment=intent.getStringExtra("appointment"); openPending(); }
+    @Override public void onBackPressed() { if(ready) web.evaluateJavascript("window.agendaBack()",null); else super.onBackPressed(); }
+    private void updateStatus(){ if(ready) web.evaluateJavascript("window.refreshPermissions(); window.tick()",null); }
+    private void openPending() {
+        if(ready && pendingAppointment!=null) {
+            web.evaluateJavascript("window.openAppointment("+JSONObject.quote(pendingAppointment)+")",null);
+            pendingAppointment=null;
+        }
+    }
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){super.onRequestPermissionsResult(r,p,grant); Reminders.reschedule(this);updateStatus();}
+    private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
+    private void go(Intent i){try {startActivity(i);} catch(Exception e){toast("Não foi possível abrir esta opção.");}}
+    private class Bridge {
+        @JavascriptInterface public String getData(){return Reminders.prefs(MainActivity.this).getString("data",Reminders.DEFAULT);}
+        @JavascriptInterface public boolean saveData(String raw){
+            try {
+                JSONObject d=new JSONObject(raw);
+                if(d.optJSONArray("clients")==null||d.optJSONArray("appointments")==null||raw.length()>5_000_000)return false;
+                JSONObject before=Reminders.data(MainActivity.this);
+                boolean ok=Reminders.prefs(MainActivity.this).edit().putString("data",d.toString()).commit();
+                if(ok) {
+                    // Remove already displayed notifications if appointments were changed or removed.
+                    JSONArray old=before.optJSONArray("appointments");
+                    if(old!=null) for(int i=0;i<old.length();i++){
+                        JSONObject a=old.optJSONObject(i); if(a==null)continue;
+                        JSONObject b=Reminders.appointment(d,a.optString("id"));
+                        if(b==null||!b.toString().equals(a.toString()))
+                            getSystemService(NotificationManager.class).cancel(a.optString("id"),1);
+                    }
+                    Reminders.reschedule(MainActivity.this);
+                }
+                return ok;
+            }catch(Exception e){return false;}
+        }
+        @JavascriptInterface public String permissions(){
+            try{return new JSONObject().put("notifications",Reminders.permitted(MainActivity.this)).put("exact",Reminders.exact(MainActivity.this)).toString();}
+            catch(Exception e){return "{}";}
+        }
+        @JavascriptInterface public void enableNotifications(){runOnUiThread(()->{
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && !Reminders.prefs(MainActivity.this).getBoolean("askedNotify",false)){
+                Reminders.prefs(MainActivity.this).edit().putBoolean("askedNotify",true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY);
+            }else if(!Reminders.permitted(MainActivity.this)){
+                Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()); go(i);
+            }else if(!Reminders.exact(MainActivity.this)&&Build.VERSION.SDK_INT>=31){
+                go(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
+            }else{toast("Os lembretes estão ativados.");}
+        });}
+        @JavascriptInterface public void testNotification(){runOnUiThread(()->{
+            if(!Reminders.permitted(MainActivity.this)){toast("Ative as notificações primeiro.");return;}
+            new Handler(Looper.getMainLooper()).postDelayed(()->{
+                Notification n=new Notification.Builder(MainActivity.this,Reminders.CHANNEL)
+                    .setSmallIcon(R.drawable.ic_bell).setContentTitle("Lembrete de teste")
+                    .setContentText("Tudo certo! Este é o aviso da Minha Agenda.").setAutoCancel(true).build();
+                getSystemService(NotificationManager.class).notify("test",1,n);
+            },1500);
+            toast("Enviando um lembrete de teste…");
+        });}
+        @JavascriptInterface public void whatsapp(String number,String message){runOnUiThread(()->{
+            if(!number.matches("[1-9][0-9]{7,14}")){toast("Confira o número de WhatsApp.");return;}
+            Uri u=Uri.parse("https://wa.me/"+number+(message.isEmpty()?"":"?text="+Uri.encode(message)));
+            Intent i=new Intent(Intent.ACTION_VIEW,u);
+            try{startActivity(new Intent(i).setPackage("com.whatsapp"));return;}catch(Exception ignored){}
+            try{startActivity(new Intent(i).setPackage("com.whatsapp.w4b"));return;}catch(Exception ignored){}
+            go(i);
+        });}
+        @JavascriptInterface public void exportBackup(String raw){runOnUiThread(()->{
+            exportData=raw;
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,"minha-agenda-backup.json");
+            try{startActivityForResult(i,EXPORT);}catch(Exception e){toast("Não foi possível salvar o backup.");}
+        });}
+        @JavascriptInterface public void importBackup(){runOnUiThread(()->{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try{startActivityForResult(i,IMPORT);}catch(Exception e){toast("Não foi possível abrir o arquivo.");}
+        });}
+        @JavascriptInterface public void checkUpdates(){runOnUiThread(()->updates.check(true));}
+        @JavascriptInterface public void exit(){runOnUiThread(()->finish());}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        try{
+            if(request==EXPORT&&exportData!=null){
+                try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(exportData.getBytes(StandardCharsets.UTF_8));}
+                toast("Backup salvo."); exportData=null;
+            }else if(request==IMPORT){
+                byte[] buf=new byte[8192]; ByteArrayOutputStream out=new ByteArrayOutputStream();
+                try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();int n;while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>5_000_000)throw new IOException("Arquivo muito grande");}}
+                web.evaluateJavascript("window.importBackupText("+JSONObject.quote(out.toString("UTF-8"))+")",null);
+            }
+        }catch(Exception e){toast("Não foi possível acessar o arquivo.");}
+    }
+}

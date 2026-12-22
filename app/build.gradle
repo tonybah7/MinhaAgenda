@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'br.com.minhaagenda.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.minhaagenda.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '1.2'
+        def repo = providers.gradleProperty('updateRepo').orElse('').get()
+        if (repo && !(repo ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) throw new GradleException('updateRepo invalido')
+        buildConfigField 'String', 'UPDATE_REPO', '"' + repo + '"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        debug {
+            if (System.getenv("AGENDA_KEYSTORE")) {
+                storeFile file(System.getenv("AGENDA_KEYSTORE"))
+                storePassword System.getenv("AGENDA_STORE_PASSWORD")
+                keyAlias System.getenv("AGENDA_KEY_ALIAS")
+                keyPassword System.getenv("AGENDA_KEY_PASSWORD")
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'androidx.core:core:1.13.1' }

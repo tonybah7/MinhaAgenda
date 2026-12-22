@@ -1,0 +1,65 @@
+name: Compilar e publicar APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agenda-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validar versão e lógica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          code=$(awk '/^[[:space:]]*versionCode / {print $2}' app/build.gradle)
+          test "$code" -gt 0
+          if gh release view "v$code" >/dev/null 2>&1; then
+            echo 'Esta versão já foi publicada. Aumente versionCode.'
+            exit 1
+          fi
+          node tests/core-test.cjs
+      - name: Instalar componentes Android
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Compilar com a assinatura original
+        env:
+          KEY_B64: ${{ secrets.AGENDA_KEYSTORE_BASE64 }}
+          AGENDA_STORE_PASSWORD: ${{ secrets.AGENDA_STORE_PASSWORD }}
+          AGENDA_KEY_ALIAS: ${{ secrets.AGENDA_KEY_ALIAS }}
+          AGENDA_KEY_PASSWORD: ${{ secrets.AGENDA_KEY_PASSWORD }}
+        run: |
+          set -eu
+          test -n "$KEY_B64" && test -n "$AGENDA_STORE_PASSWORD" && test -n "$AGENDA_KEY_ALIAS" && test -n "$AGENDA_KEY_PASSWORD" || { echo 'Configure os quatro segredos de assinatura antes de publicar.'; exit 1; }
+          export AGENDA_KEYSTORE="$RUNNER_TEMP/agenda.keystore"
+          trap 'rm -f "$AGENDA_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEY_B64" | base64 --decode > "$AGENDA_KEYSTORE"
+          unset KEY_B64
+          gradle --no-daemon assembleDebug -PupdateRepo="$GITHUB_REPOSITORY"
+          cp app/build/outputs/apk/debug/app-debug.apk MinhaAgenda.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify MinhaAgenda.apk
+      - name: Publicar nova versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          code=$(awk '/^[[:space:]]*versionCode / {print $2}' app/build.gradle)
+          name=$(awk '/^[[:space:]]*versionName / {print $2}' app/build.gradle | tr -d "'")
+          gh release create "v$code" MinhaAgenda.apk --target "$GITHUB_SHA" --title "Minha Agenda $name" --notes "Melhorias e correções da versão $name."

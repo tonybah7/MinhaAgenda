@@ -8,3 +8,10 @@ local.properties
 *.pem
 *.key
 .idea/
+
+# Dados privados e configuracoes locais
+*.json
+.env
+.env.*
+*.pfx
+*.pkcs12

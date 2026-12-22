@@ -1,0 +1,30 @@
+name: Validar projeto Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Testar lógica da agenda
+        run: node tests/core-test.cjs
+      - name: Compilar APK de teste (não publicado)
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+          gradle --no-daemon assembleDebug

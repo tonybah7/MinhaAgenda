@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f5ef"><title>Minha Agenda</title>
+<style>
+:root{--bg:#f8f5ef;--paper:#fffefa;--ink:#243c32;--muted:#62736a;--green:#285744;--green2:#387258;--pale:#e5eee5;--line:#e1e5db;--gold:#e9d7b5;--red:#9a463c;--shadow:0 8px 30px #213d2b0a;--radius:18px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:16px}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit;border:none;background:none}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a3bf9e;outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}button, a, input, select{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}svg{display:block;width:23px;height:23px;flex-shrink:0;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}.app{max-width:560px;margin:auto;min-height:100dvh;padding:0 20px 105px}.top{display:flex;align-items:center;justify-content:space-between;padding:25px 0 15px;gap:12px}.brand{display:flex;align-items:center;gap:12px}.brandmark{background:var(--green);color:white;width:45px;height:45px;border-radius:15px;display:grid;place-items:center;box-shadow:0 4px 12px #28574425}.brandmark svg{width:26px;height:26px}.brandname{font-weight:750;font-size:22px;letter-spacing:-.7px}.subtitle{font-size:14px;color:var(--muted);margin-top:1px}.iconbtn{display:grid;place-items:center;min-width:46px;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--paper);position:relative}.dot{position:absolute;right:8px;top:8px;background:#bf883f;width:9px;height:9px;border-radius:50%;border:1px solid white}.banner{display:flex;align-items:center;gap:10px;background:#f1e5cb;border:1px solid #e8d5b3;padding:13px;border-radius:14px;font-size:14px;line-height:1.4;color:#6a4c23;text-align:left;width:100%;margin:5px 0 17px}.banner span{flex:1}.eyebrow{font-size:12px;letter-spacing:.09em;font-weight:750;text-transform:uppercase;color:var(--muted)}h1,h2,h3,p{margin:0}h1{font-size:29px;line-height:1.2;letter-spacing:-.9px}h2{font-size:21px;letter-spacing:-.5px}h3{font-size:18px;letter-spacing:-.2px}.hero{padding:21px;background:var(--green);color:#fff;border-radius:23px;margin:7px 0 17px;position:relative;overflow:hidden;box-shadow:0 9px 24px #28574421}.hero:after{content:"";position:absolute;border:1px solid #ffffff17;width:220px;height:220px;border-radius:50%;right:-90px;top:-90px;pointer-events:none}.hero .eyebrow{color:#d5e5d7}.hero-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.hero-label svg{color:#d5e5d7}.hero h2{font-size:26px;line-height:1.18;overflow-wrap:anywhere;letter-spacing:-.6px}.hero-meta{display:flex;align-items:center;gap:9px;margin-top:9px;color:#e9f0e9;font-size:15px}.hero-meta svg{width:18px}.hero-bottom{margin-top:18px;border-top:1px solid #ffffff26;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}.hero-bottom small{display:block;color:#d5e5d7;font-size:13px}.remaining{font-size:29px;font-weight:760;letter-spacing:-.9px;line-height:1.18;margin-top:3px}.hero button{position:relative;z-index:1;border-radius:12px;background:#ffffff17;color:white;padding:12px;font-weight:650;min-height:46px;display:flex;align-items:center;gap:6px}.hero button svg{width:17px}.actions{display:grid;gap:10px;margin-bottom:25px}.btn{min-height:54px;padding:13px 17px;border-radius:15px;font-weight:700;display:flex;justify-content:center;align-items:center;gap:10px;line-height:1.22;text-align:center}.primary{background:var(--green);color:white;box-shadow:0 4px 12px #28574416}.secondary{background:var(--paper);color:var(--green);border:1px solid #ccd9ce}.soft{background:var(--pale);color:var(--green)}.danger{color:var(--red);border:1px solid #eed5d0;background:#fff9f5}.full{width:100%}.small{min-height:46px;padding:10px 13px;font-size:15px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:21px 0 12px}.sectionhead h2{font-size:22px}.sectionhead .count{font-size:13px;background:var(--pale);border-radius:30px;padding:5px 10px;color:var(--green);white-space:nowrap}.link{color:var(--green);font-weight:700;font-size:14px;padding:9px 0;display:flex;align-items:center;gap:4px}.link svg{width:16px}.list{display:grid;gap:10px}.appointment{display:flex;align-items:stretch;gap:11px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:13px 12px;box-shadow:var(--shadow)}.appointment:has(.late){opacity:.8}.appointment-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:4px 0}.time{font-size:21px;font-weight:770;letter-spacing:-.7px;color:var(--green);white-space:nowrap;min-width:55px;align-self:center}.vline{width:1px;align-self:stretch;background:var(--line)}.person{flex:1;min-width:0}.person strong{font-size:16px;display:block;overflow-wrap:anywhere;line-height:1.3}.person small{display:block;font-size:13px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.chip{font-size:12px;color:#52745c;background:#ebf2e8;border-radius:7px;padding:2px 7px;display:inline-block;margin-top:6px}.chip.late{color:#855b2c;background:#f6eddf}.chip.done{color:#456958;background:#e4eee8}.chip.cancelled{color:#99706a;background:#f4e9e6}.whatsapp{width:45px;min-width:45px;height:45px;display:grid;place-items:center;background:#e1f2e5;border-radius:14px;color:#167d43;align-self:center}.whatsapp svg{width:24px;height:24px}.empty{padding:28px 20px;text-align:center;border:1px dashed #cbd8ce;border-radius:20px;background:#fcfbf7;color:var(--muted)}.empty .emptyicon{background:var(--pale);width:53px;height:53px;display:grid;place-items:center;border-radius:18px;color:var(--green);margin:0 auto 12px}.empty strong{display:block;color:var(--ink);font-size:18px;margin-bottom:7px}.empty p{line-height:1.5;font-size:15px}.empty button{margin-top:13px}.bottom{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);background:#fffefa;border:1px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -5px 25px #294f3a08}.nav{height:59px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-size:13px;color:#64736a;font-weight:550;border-radius:14px}.nav svg{width:23px;height:23px}.nav.active{background:var(--pale);color:var(--green);font-weight:760}.calendar{background:var(--paper);border:1px solid var(--line);border-radius:21px;padding:13px;margin-top:17px;box-shadow:var(--shadow)}.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:4px}.monthbar h2{font-size:19px;text-transform:capitalize;text-align:center}.monthbar button{min-width:42px;min-height:42px;display:grid;place-items:center;border-radius:12px;background:var(--pale);color:var(--green)}.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.weekday{text-align:center;font-size:11px;color:var(--muted);font-weight:650;padding:6px 0}.day{min-height:43px;border-radius:11px;position:relative;font-size:15px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}.day.other{color:#a3ada5}.day.today{border:1px solid #7eaa91}.day.selected{background:var(--green);color:white;border:none}.day .mark{height:5px;width:5px;background:#7da47d;border-radius:50%;position:absolute;bottom:5px}.day.selected .mark{background:#f3e6c9}.day.has{padding-bottom:8px}.calendar-tools{display:flex;gap:8px;margin-top:12px}.calendar-tools .btn{flex:1}.search{display:flex;align-items:center;gap:9px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:0 13px;margin:16px 0 12px;color:var(--muted)}.search input{width:100%;min-height:52px;border:0;background:none;outline:none;color:var(--ink);font-size:16px}.client-row{display:flex;gap:12px;align-items:center;padding:13px;background:var(--paper);border:1px solid var(--line);border-radius:16px}.client-row .client-main{display:flex;text-align:left;align-items:center;flex:1;gap:12px;min-width:0;padding:0}.avatar{width:43px;height:43px;min-width:43px;border-radius:50%;background:#eee7d9;color:#6c624b;font-weight:750;display:grid;place-items:center;font-size:18px}.screenhead{margin:10px 0 17px;display:flex;align-items:center;justify-content:space-between;gap:8px}.screenhead .subtitle{margin-top:5px}.modal-overlay{position:fixed;inset:0;z-index:30;background:#172d24a0;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}.modal{width:100%;max-width:560px;max-height:94dvh;overflow:auto;background:var(--bg);border-radius:25px 25px 0 0;padding:12px 22px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 60px #152e2630;overscroll-behavior:contain}.handle{height:4px;width:39px;border-radius:4px;background:#c7d1c8;margin:2px auto 14px}.modal-head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:20px}.modal-head h2{font-size:25px;line-height:1.2}.modal-head button{background:var(--paper)}.form{display:grid;gap:15px}.field{display:grid;gap:6px;min-width:0}.field label,.field>span{font-size:15px;font-weight:730}.field small{font-size:13px;color:var(--muted);line-height:1.4}.field input,.field select,.field textarea{background:var(--paper);min-height:52px;width:100%;max-width:100%;min-width:0;border:1px solid #d5ddd3;border-radius:13px;padding:11px 12px;color:var(--ink);font-size:16px}.field input[type=date],.field input[type=time]{appearance:auto;display:block}.field textarea{resize:vertical;min-height:75px}.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}.formnote{background:var(--pale);padding:12px;border-radius:13px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--green);line-height:1.4}.formnote svg{width:20px}.detailbox{border:1px solid var(--line);border-radius:17px;background:var(--paper);padding:17px;display:grid;gap:10px}.detailbox .large{font-size:27px;letter-spacing:-.8px;font-weight:760;overflow-wrap:anywhere}.detailrow{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--muted);overflow-wrap:anywhere}.detailrow svg{color:var(--green);width:20px}.stack{display:grid;gap:10px;margin-top:16px}.settings-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:15px;background:var(--paper);border:1px solid var(--line);border-radius:15px}.settings-row strong{display:block}.settings-row small{font-size:13px;color:var(--muted);display:block;margin-top:4px}.settings-row select{background:var(--pale);border:0;border-radius:10px;padding:10px;color:var(--green);font-weight:700;max-width:130px}.settings-copy{font-size:14px;color:var(--muted);line-height:1.55;margin:12px 0}.bigtime{text-align:center;padding:24px 13px;border:1px solid #d8e4d5;border-radius:20px;background:var(--pale)}.bigtime .timer{font-size:clamp(38px,12vw,55px);line-height:1.1;font-weight:800;color:var(--green);letter-spacing:-2px;margin:10px 0}.bigtime h3{font-size:21px;margin-top:15px;overflow-wrap:anywhere}.bigtime p{color:var(--muted);font-size:15px;margin-top:7px}.toast{position:fixed;z-index:100;left:50%;bottom:91px;transform:translateX(-50%);max-width:calc(100% - 28px);width:max-content;background:#263b32;color:white;padding:15px 19px;border-radius:14px;box-shadow:0 8px 28px #16342830;font-size:15px;text-align:center;line-height:1.4}.error{background:#fae7e1;border:1px solid #ebc8bd;color:#8b3d32;border-radius:12px;padding:11px;font-size:14px;line-height:1.4}.error[hidden]{display:none}.preview{font-size:12px;color:var(--muted);text-align:center;padding:9px 0 0}.preview button{font-size:12px;text-decoration:underline;color:var(--green)}.reminderpop{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;max-width:calc(100% - 28px);width:440px;background:#fffefa;border:2px solid #93b99d;border-radius:20px;box-shadow:0 7px 30px #132d2440;padding:16px}.reminderpop h3{font-size:18px}.reminderpop p{margin:8px 0;font-size:15px}.muted{color:var(--muted)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.divider{height:1px;background:var(--line);margin:16px 0}body.modal-open{overflow:hidden}
+@media(min-width:600px){body{background:#e9ede5}.app{background:var(--bg);box-shadow:0 0 60px #24452b13;padding:0 28px 112px}.bottom{padding-left:22px;padding-right:22px}.modal-overlay{align-items:center;padding:20px}.modal{border-radius:25px;max-height:90dvh}.hero{padding:24px}}
+@media(max-width:355px){.app{padding-left:13px;padding-right:13px}.hero{padding:17px}.btn{font-size:15px}.modal{padding-left:15px;padding-right:15px}.day{min-height:39px}.split{grid-template-columns:1fr}.appointment{gap:7px;padding:11px 8px}.appointment-main{gap:8px}.time{font-size:19px;min-width:49px}}
+/* Calendar header: one centered title, no repeated app name or date. */
+[hidden]{display:none!important}
+.top.agenda-top{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:0;padding:24px 0 10px;align-items:start}
+.agenda-heading{grid-column:1/-1;grid-row:1;text-align:center;min-width:0}
+.agenda-heading h1{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 48px;font-size:27px;line-height:1.25;letter-spacing:-.7px}
+.agenda-heading h1 svg{width:27px;height:27px;color:var(--green)}
+.agenda-heading .subtitle{margin-top:9px;line-height:1.4}
+.top.agenda-top #settingsButton{grid-column:3;grid-row:1;justify-self:end;align-self:start;min-width:42px;min-height:42px;width:42px;height:42px}
+.screenhead.centered{justify-content:center;text-align:center}
+.appointment{gap:8px}
+.card-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0;align-self:center}
+.cancel-card{min-width:56px;min-height:46px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#f8ece8;color:var(--red);border:1px solid #f0dcd7;border-radius:13px;font-size:11px;font-weight:700;line-height:1.1}
+.cancel-card svg{width:18px;height:18px}
+.cancel-card:active{background:#eed8d2}
+.auto-note{color:var(--muted);font-size:14px;line-height:1.45}
+@keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes backdropIn{from{opacity:0}to{opacity:1}}
+@keyframes backdropOut{from{opacity:1}to{opacity:0}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sheetOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(24px)}}
+.page-enter{animation:pageIn 220ms ease-out both}
+.modal-overlay.opening{animation:backdropIn 180ms ease-out both}
+.modal-overlay.opening .modal{animation:sheetIn 220ms cubic-bezier(.2,.8,.2,1) both}
+.modal-overlay.closing{animation:backdropOut 180ms ease-in both;pointer-events:none}
+.modal-overlay.closing .modal{animation:sheetOut 180ms ease-in both}
+@media(max-width:355px){
+ .agenda-heading h1{font-size:24px;gap:7px;padding-inline:43px}
+ .agenda-heading h1 svg{width:24px;height:24px}
+ .agenda-heading .subtitle{font-size:13px}
+ .appointment:has(.card-actions){flex-wrap:wrap}
+ .appointment:has(.card-actions) .appointment-main{flex:1 0 100%}
+ .appointment .card-actions{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .page-enter,.modal-overlay.opening,.modal-overlay.opening .modal,.modal-overlay.closing,.modal-overlay.closing .modal{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top" id="topHeader">
+  <div class="brand" id="regularBrand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname">Minha Agenda</div><div class="subtitle" id="todayText"></div></div></div>
+  <div class="agenda-heading" id="agendaHeading" hidden><h1><span id="agendaHeadingIcon"></span><span>Minha Agenda</span></h1><p class="subtitle">Toque em um dia para ver os horários.</p></div>
+  <button class="iconbtn" id="settingsButton" aria-label="Configurações e lembretes"></button>
+</header>
+<div id="permissionBanner"></div><main id="main"></main><div id="preview" class="preview"></div>
+</div>
+<nav class="bottom" aria-label="Menu principal" id="nav"></nav>
+<div id="overlay"></div><div id="feedback" aria-live="polite"></div>
+<input id="backupFile" type="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+const N=typeof NativeAgenda!=="undefined"?NativeAgenda:null;
+const KEY="minha-agenda-v1";
+const defaultData=()=>({version:1,clients:[],appointments:[],lead:10});
+const $=id=>document.getElementById(id);
+const icons={
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>',
+ home:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.2a4 4 0 0 1 0 7.6"/><circle cx="9" cy="7" r="4"/>',
+ bell:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ arrow:'<path d="M9 18l6-6-6-6"/>',
+ left:'<path d="m15 18-6-6 6-6"/>',
+ x:'<path d="m6 6 12 12M18 6 6 18"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ edit:'<path d="m14 5 5 5M4 20l4-1 12-12a2 2 0 0 0-3-3L5 16z"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/>',
+ person:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/>',
+ whatsapp:'<path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4.2Z"/><path d="M8.4 7.8c-.8.4-.9 1.8-.4 2.8 1.1 2.4 3 4.2 5.4 5.2 1.1.5 2.2.2 2.6-.6l.4-.9-2.8-1.4-.9 1c-1.4-.5-2.7-1.7-3.3-3.1l.9-1-1.2-2.5z" fill="currentColor" stroke="none"/>',
+ phone:'<path d="M5 3h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',
+ file:'<path d="M7 3h7l4 4v14H7zM14 3v5h4M10 13h5m-5 4h5"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
+ upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+ trash:'<path d="M4 7h16m-10 0V3h4v4M6 7l1 14h10l1-14m-8 4v6m4-6v6"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'
+};
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||icons.info)+'</svg>'}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const id=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+const pad=n=>String(n).padStart(2,"0");
+function localDay(d=new Date()){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+const dateObj=s=>new Date(s+"T12:00:00");
+const dt=a=>new Date(a.date+"T"+a.time);
+const fullDate=s=>dateObj(s).toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+const shortDate=s=>dateObj(s).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function phoneNormalize(v){let raw=String(v||"").trim(),n=raw.replace(/\D/g,"");if(!n)return ""; if(!raw.startsWith("+")&&(n.length===10||n.length===11))n="55"+n;return n}
+function phoneValid(v){return v===""||/^55[1-9]\d{9,10}$/.test(v)||/^[1-9]\d{7,14}$/.test(v)&&!v.startsWith("55")}
+function phonePretty(v){if(!v)return "Sem WhatsApp";let n=v.startsWith("55")?v.slice(2):"";return (n.length===10||n.length===11)?"("+n.slice(0,2)+") "+n.slice(2,-4)+"-"+n.slice(-4):"+"+v}
+function clean(raw){
+ if(!raw||raw.version!==1||!Array.isArray(raw.clients)||!Array.isArray(raw.appointments))throw Error("Arquivo de agenda inválido.");
+ const validId=v=>typeof v==="string"&&/^[a-zA-Z0-9-]{1,80}$/.test(v);
+ const seen=new Set();let clients=raw.clients.map(c=>{
+  if(!c||!validId(c.id)||seen.has(c.id)||typeof c.name!=="string"||!c.name.trim()||c.name.length>100||typeof c.phone!=="string"||!phoneValid(c.phone))throw Error("Cadastro de cliente inválido.");
+  seen.add(c.id);return {id:c.id,name:c.name.trim(),phone:c.phone};
+ });
+ const bookings=new Set();
+ let appointments=raw.appointments.map(a=>{
+  if(!a||!validId(a.id)||bookings.has(a.id)||!seen.has(a.clientId)||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time)||isNaN(dt(a))||localDay(dateObj(a.date))!==a.date||!["scheduled","done","cancelled"].includes(a.status)||typeof a.service!=="string"||a.service.length>80||typeof a.note!=="string"||a.note.length>500)throw Error("Agendamento inválido.");
+  bookings.add(a.id);return {id:a.id,clientId:a.clientId,date:a.date,time:a.time,service:a.service,note:a.note,status:a.status,...(a.status==="done"&&a.autoCompleted===true?{autoCompleted:true}:{})};
+ });
+ return {version:1,clients,appointments,lead:[10,15,30,60].includes(raw.lead)?raw.lead:10}
+}
+let data=defaultData(),loadFailed=false;
+try{const raw=N?N.getData():localStorage.getItem(KEY);if(raw)data=clean(JSON.parse(raw))}catch(e){loadFailed=true}
+// Only a later, non-cancelled appointment that has reached its start time
+// is evidence for the automatic assumption. Never conclude the last merely
+// because its own start time has passed.
+function applyAutoCompletion(value,now=Date.now()){
+ let latest=-Infinity;
+ for(const appointment of value.appointments){
+  const start=dt(appointment).getTime();
+  if(appointment.status!=="cancelled"&&start<=now&&start>latest)latest=start;
+ }
+ let changed=false;
+ for(const appointment of value.appointments){
+  if(appointment.status==="scheduled"&&dt(appointment).getTime()<latest){
+   appointment.status="done";appointment.autoCompleted=true;changed=true;
+  }
+ }
+ return changed;
+}
+function syncAutoCompletion(){
+ if(loadFailed)return false;
+ const updated=clone();
+ return applyAutoCompletion(updated)&&save(updated);
+}
+function save(value){
+ if(loadFailed){toast("Não foi possível ler os dados. Restaure um backup antes de salvar.");return false}
+ try{const next=clean(value);applyAutoCompletion(next);const raw=JSON.stringify(next);if(N){if(!N.saveData(raw))throw Error()}else localStorage.setItem(KEY,raw);data=next;return true}
+ catch(e){toast("Não foi possível salvar. Confira o espaço disponível e tente novamente.");return false}
+}
+const clone=()=>JSON.parse(JSON.stringify(data));
+const client=id=>data.clients.find(c=>c.id===id);
+const getBooking=id=>data.appointments.find(a=>a.id===id);
+const sorted=list=>[...list].sort((a,b)=>dt(a)-dt(b));
+const byDay=day=>sorted(data.appointments.filter(a=>a.date===day));
+const nextBooking=()=>sorted(data.appointments.filter(a=>a.status==="scheduled"&&dt(a)>new Date()))[0];
+const initials=name=>name.trim().split(/\s+/).slice(0,2).map(s=>s[0].toUpperCase()).join("");
+function remaining(a){const min=Math.max(0,Math.ceil((dt(a)-Date.now())/60000));let d=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;return [d?d+"d":"",h?h+"h":"",m?m+"min":"",!d&&!h&&!m?"Agora":""].filter(Boolean).join(" ")}
+let page="home",selectedDay=localDay(),month=dateObj(selectedDay),query="",modal="",toastTimer,closingTimer,activeDetailId=null,permission={notifications:false,exact:false};
+function toast(text){clearTimeout(toastTimer);$("feedback").innerHTML='<div class="toast">'+esc(text)+'</div>';toastTimer=setTimeout(()=>{$("feedback").innerHTML=""},3500)}
+function wa(id,msg=""){const c=client(id);if(!c||!c.phone){toast("Esta cliente ainda não tem WhatsApp cadastrado.");return} if(N)N.whatsapp(c.phone,msg);else window.open("https://wa.me/"+c.phone+(msg?"?text="+encodeURIComponent(msg):""),"_blank","noopener")}
+function btn(label,act,ico="",type="primary",extra=""){return '<button type="button" class="btn '+type+' '+extra+'" data-act="'+esc(act)+'">'+(ico?icon(ico):"")+esc(label)+'</button>'}
+function actionIcon(ico,act,label,cls="iconbtn"){return '<button type="button" class="'+cls+'" data-act="'+esc(act)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(ico)+'</button>'}
+function empty(title,message,action="",label=""){return '<div class="empty"><div class="emptyicon">'+icon("calendar")+'</div><strong>'+esc(title)+'</strong><p>'+esc(message)+'</p>'+(action?btn(label,action,"plus","soft small"):"")+'</div>'}
+function status(a){if(a.status==="done")return ["Atendida","done"];if(a.status==="cancelled")return ["Cancelado","cancelled"];return dt(a)<=new Date()?["Horário iniciado","late"]:["Agendado",""]}
+function bookingCard(a){
+ const c=client(a.clientId),s=status(a);const actions=(c?.phone?actionIcon("whatsapp","wa:"+c.id,"Abrir WhatsApp de "+c.name,"whatsapp"):"")+(a.status!=="cancelled"?'<button type="button" class="cancel-card" data-act="cancel:'+a.id+'" aria-label="Cancelar atendimento de '+esc(c?.name||"Cliente")+' às '+esc(a.time)+'">'+icon("x")+'<span>Cancelar</span></button>':"");return '<article class="appointment"><button type="button" class="appointment-main" data-act="detail:'+a.id+'"><time class="time">'+esc(a.time)+'</time><span class="vline"></span><div class="person"><strong>'+esc(c?.name||"Cliente")+'</strong><small>'+esc(a.service||"Atendimento")+'</small><span class="chip '+s[1]+'">'+s[0]+'</span></div></button>'+(actions?'<div class="card-actions">'+actions+'</div>':"")+'</article>'
+}
+function hero(){
+ const a=nextBooking();
+ if(!a)return '<section class="hero"><div class="hero-label"><span class="eyebrow">Próximo atendimento</span>'+icon("calendar")+'</div><h2>Nenhum horário marcado</h2><div class="hero-meta">Sua agenda está livre.</div><div class="hero-bottom"><small>Os próximos horários aparecem aqui.</small>'+icon("check")+'</div></section>';
+ let day=a.date===localDay()?"Hoje":a.date===localDay(new Date(Date.now()+86400000))?"Amanhã":shortDate(a.date);
+ return '<section class="hero"><div class="hero-label"><span class="eyebrow">Próximo atendimento</span>'+icon("calendar")+'</div><h2>'+esc(client(a.clientId)?.name||"Cliente")+'</h2><div class="hero-meta">'+icon("clock")+esc(day)+', às '+esc(a.time)+(a.service?' · '+esc(a.service):'')+'</div><div class="hero-bottom"><div><small>Tempo até o atendimento</small><div class="remaining" id="heroTimer">'+remaining(a)+'</div></div><button data-act="detail:'+a.id+'">Ver horário '+icon("arrow")+'</button></div></section>'
+}
+function renderHome(){
+ const today=byDay(localDay()),count=today.filter(a=>a.status!=="cancelled").length;
+ $("main").innerHTML=hero()+'<div class="actions">'+btn("Novo agendamento","new","plus","primary full")+btn("Quanto tempo tenho?","next","clock","secondary full")+'</div><div class="sectionhead"><h2>Agenda de hoje</h2><span class="count">'+count+' '+(count===1?"horário":"horários")+'</span></div><div class="list">'+(today.length?today.map(bookingCard).join(""):empty("Nenhuma cliente hoje","Marque um atendimento ou consulte outro dia."))+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px">'+btn("Ver calendário","agenda","calendar","secondary small")+'</div>';
+}
+function renderCalendar(){
+ let y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),offset=first.getDay(),days=new Date(y,m+1,0).getDate(),cells=[];
+ let totals={};for(const a of data.appointments)if(a.status!=="cancelled")totals[a.date]=(totals[a.date]||0)+1;
+ for(let i=0;i<Math.ceil((offset+days)/7)*7;i++){let d=new Date(y,m,1+i-offset),k=localDay(d);cells.push('<button class="day '+(d.getMonth()!==m?"other ":"")+(k===localDay()?"today ":"")+(k===selectedDay?"selected ":"")+(totals[k]?"has":"")+'" aria-label="'+esc(fullDate(k))+(totals[k]?", "+totals[k]+" horários":"")+'" aria-pressed="'+(k===selectedDay)+'" data-act="day:'+k+'">'+d.getDate()+(totals[k]?'<span class="mark"></span>':"")+'</button>')}
+ let list=byDay(selectedDay);
+ $("main").innerHTML='<div class="calendar" style="margin-top:0"><div class="monthbar">'+actionIcon("left","prevMonth","Mês anterior")+'<h2>'+esc(month.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}))+'</h2>'+actionIcon("arrow","nextMonth","Próximo mês")+'</div><div class="calgrid">'+["DOM","SEG","TER","QUA","QUI","SEX","SÁB"].map(s=>'<div class="weekday">'+s+'</div>').join("")+cells.join("")+'</div><div class="calendar-tools">'+btn("Hoje","today","calendar","secondary small")+btn("Novo horário","newDay","plus","primary small")+'</div></div><div class="sectionhead"><h2>'+esc(cap(fullDate(selectedDay)))+'</h2><span class="count">'+list.filter(a=>a.status!=="cancelled").length+' horários</span></div><div class="list">'+(list.length?list.map(bookingCard).join(""):empty("Dia livre","Não há nenhum atendimento registrado neste dia.","newDay","Marcar cliente"))+'</div>';
+}
+function clientRows(){
+ const q=query.trim().toLocaleLowerCase("pt-BR"),list=[...data.clients].filter(c=>c.name.toLocaleLowerCase("pt-BR").includes(q)||q&&c.phone.includes(q.replace(/\D/g,""))&&/\d/.test(q)).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
+ return list.length?list.map(c=>'<article class="client-row"><button class="client-main" data-act="client:'+c.id+'"><div class="avatar">'+esc(initials(c.name))+'</div><div class="person"><strong>'+esc(c.name)+'</strong><small>'+esc(phonePretty(c.phone))+'</small></div></button>'+(c.phone?actionIcon("whatsapp","wa:"+c.id,"Abrir WhatsApp de "+c.name,"whatsapp"):"")+'</article>').join(""):empty(query?"Nenhum resultado":"Nenhuma cliente cadastrada",query?"Tente buscar por outro nome.":"Os dados das clientes são salvos quando você marca um horário.",query?"":"newClient","Adicionar cliente");
+}
+function renderClients(){
+ $("main").innerHTML='<div class="screenhead centered"><div><h1>Minhas clientes</h1><p class="subtitle">'+data.clients.length+' '+(data.clients.length===1?"cliente cadastrada":"clientes cadastradas")+'</p></div></div>'+btn("Cadastrar cliente","newClient","plus","primary full")+'<div class="search">'+icon("search")+'<input id="search" aria-label="Buscar cliente" placeholder="Buscar pelo nome ou telefone" value="'+esc(query)+'"></div><div id="clientList" class="list">'+clientRows()+'</div>';
+ $("search").addEventListener("input",e=>{query=e.target.value;$("clientList").innerHTML=clientRows()})
+}
+function render(){
+ syncAutoCompletion();
+ const agenda=page==="agenda";
+ $("topHeader").className="top"+(agenda?" agenda-top":"");
+ $("regularBrand").hidden=agenda;
+ $("agendaHeading").hidden=!agenda;
+ $("todayText").textContent=cap(fullDate(localDay()));
+ $("brandIcon").innerHTML=icon("calendar");
+ $("agendaHeadingIcon").innerHTML=icon("calendar");
+ $("nav").innerHTML=[["home","home","Início"],["agenda","calendar","Agenda"],["clients","users","Clientes"]].map(([p,i,l])=>'<button data-act="'+p+'" class="nav '+(page===p?"active":"")+'" '+(page===p?'aria-current="page"':'')+'>'+icon(i)+l+'</button>').join("");
+ if(page==="home")renderHome();else if(page==="agenda")renderCalendar();else renderClients();
+ window.refreshPermissions();
+ $("preview").innerHTML=N?"":'<p>Prévia para navegador · dados neste dispositivo.</p><button data-act="demo">Carregar agenda de exemplo</button>';
+}
+window.refreshPermissions=function(){
+ if(N){try{permission=JSON.parse(N.permissions())}catch(e){permission={notifications:false,exact:false}}}
+ const warn=N&&(!permission.notifications||!permission.exact);
+ $("settingsButton").innerHTML=icon("bell")+(warn?'<span class="dot"></span>':"");
+ $("permissionBanner").innerHTML=loadFailed?'<div class="banner">'+icon("info")+'<span>Não foi possível ler os dados salvos. Abra as configurações para restaurar um backup.</span></div>':warn?'<button class="banner" data-act="settings">'+icon("bell")+'<span><strong>Ative os lembretes</strong><br>'+(permission.notifications?"Permita alarmes no horário exato.":"Permita que a agenda envie notificações.")+'</span>'+icon("arrow")+'</button>':"";
+ if(modal==="settings")renderSettings();
+};
+function showModal(title,html,key="custom"){
+ clearTimeout(closingTimer);const same=modal===key;modal=key;$("overlay").innerHTML='<div class="modal-overlay'+(same?"":" opening")+'" data-dismiss="true"><section class="modal" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="handle"></div><div class="modal-head"><h2>'+esc(title)+'</h2>'+actionIcon("x","close","Fechar")+'</div>'+html+'</section></div>';
+ document.body.classList.add("modal-open");document.querySelector(".modal").scrollTop=0;
+}
+function closeModal(){
+ const wasOpen=!!modal;modal="";activeDetailId=null;
+ if(wasOpen){
+  clearTimeout(closingTimer);
+  const layer=document.querySelector("#overlay .modal-overlay");
+  if(layer){
+   layer.classList.add("closing");layer.inert=true;layer.setAttribute("aria-hidden","true");
+   closingTimer=setTimeout(()=>{if(!modal)$("overlay").innerHTML=""},190);
+  }else $("overlay").innerHTML="";
+ }
+ document.body.classList.remove("modal-open");
+ if(page==="home")renderHome();
+}
+function formError(msg){const e=$("formError");if(e){e.hidden=false;e.textContent=msg;e.scrollIntoView({block:"nearest"})}}
+function field(label,content,help=""){return '<div class="field"><label>'+label+'</label>'+content+(help?'<small>'+help+'</small>':'')+'</div>'}
+function formBooking(a=null,chosen=null,day=null){
+ const existing=a?client(a.clientId):chosen?client(chosen):null;
+ const now=new Date(),rounded=new Date(now.getTime()+15*60000);rounded.setMinutes(Math.floor(rounded.getMinutes()/5)*5,0,0);
+ const date=a?.date||day||localDay(rounded);
+ const time=a?.time||(date===localDay(rounded)?pad(rounded.getHours())+":"+pad(rounded.getMinutes()):"09:00");
+ const opts=[...data.clients].sort((x,y)=>x.name.localeCompare(y.name,"pt-BR")).map(c=>'<option value="'+c.id+'" '+(existing?.id===c.id?"selected":"")+'>'+esc(c.name)+(c.phone?" · "+esc(phonePretty(c.phone)):"")+'</option>').join("");
+ const services=["Depilação","Terapia","Outro","Não informar"];
+ showModal(a?"Alterar horário":"Marcar atendimento",'<form id="bookingForm" class="form"><div class="error" id="formError" hidden></div>'+field("Cliente",'<select id="clientSelect" aria-label="Selecionar cliente"><option value="">Nova cliente</option>'+opts+'</select>')+'<div id="newFields" class="form" '+(existing?'style="display:none"':'')+'>'+field("Nome da cliente",'<input id="newName" aria-label="Nome da cliente" maxlength="100" placeholder="Ex.: Maria" autocomplete="off" '+(existing?'':'required')+'>')+field("WhatsApp (opcional)",'<input id="newPhone" aria-label="WhatsApp" type="tel" inputmode="tel" maxlength="25" placeholder="(00) 00000-0000">',"Inclua o DDD.")+'</div><div class="split">'+field("Dia",'<input aria-label="Dia" id="bookDate" type="date" value="'+esc(date)+'" required>')+field("Horário",'<input aria-label="Horário" id="bookTime" type="time" value="'+esc(time)+'" required>')+'</div>'+field("Serviço",'<select id="service" aria-label="Serviço">'+services.map(s=>'<option'+((a?.service||"Depilação")===s||s==="Não informar"&&a&&a.service===""?' selected':'')+'>'+s+'</option>').join("")+'</select>')+field("Observação (opcional)",'<textarea id="note" aria-label="Observação" maxlength="500" placeholder="Alguma anotação?">'+esc(a?.note||"")+'</textarea>')+'<div class="formnote">'+icon("bell")+' Lembrete '+data.lead+' minutos antes do atendimento'+(N?"":" (na prévia, apenas com a página aberta)")+'.</div><button type="submit" class="btn primary full">'+icon("check")+(a?"Salvar alterações":"Salvar agendamento")+'</button></form>',"booking");
+ $("clientSelect").addEventListener("change",e=>{const isNew=!e.target.value;$("newFields").style.display=isNew?"grid":"none";$("newName").required=isNew});
+ $("bookingForm").addEventListener("submit",e=>{
+  e.preventDefault();const date=$("bookDate").value,time=$("bookTime").value,when=new Date(date+"T"+time);if(!date||!time||isNaN(when)){formError("Informe o dia e o horário.");return}
+  if((!a||a.date!==date||a.time!==time)&&when<Date.now()){formError("Escolha um dia e horário futuros.");return}
+  const conflicting=data.appointments.find(b=>b.id!==a?.id&&b.status==="scheduled"&&b.date===date&&b.time===time);if(conflicting){formError("Já existe um horário com "+(client(conflicting.clientId)?.name||"outra cliente")+". Escolha outro horário.");return}
+  const d=clone();let cid=$("clientSelect").value;
+  if(!cid){let name=$("newName").value.trim(),phone=phoneNormalize($("newPhone").value);if(!name){formError("Digite o nome da cliente.");return}if(!phoneValid(phone)){formError("Confira o número de WhatsApp e o DDD.");return}
+   const same=phone&&d.clients.find(c=>c.phone===phone);if(same){formError("Este WhatsApp já pertence a "+same.name+". Selecione o cadastro da lista.");return}cid=id();d.clients.push({id:cid,name,phone});
+  }
+  const record={id:a?.id||id(),clientId:cid,date,time,service:$("service").value==="Não informar"?"":$("service").value,note:$("note").value.trim(),status:a?.status||"scheduled"};
+  if(a)d.appointments=d.appointments.map(b=>b.id===a.id?record:b);else d.appointments.push(record);
+  if(save(d)){closeModal();if(page==="agenda"){selectedDay=date;month=dateObj(date)}render();toast(a?"Horário atualizado!":"Atendimento marcado!")}
+ });
+}
+function formClient(c=null){
+ showModal(c?"Editar cliente":"Cadastrar cliente",'<form id="clientForm" class="form"><div class="error" id="formError" hidden></div>'+field("Nome",'<input id="cname" aria-label="Nome" maxlength="100" required value="'+esc(c?.name||"")+'" placeholder="Nome da cliente">')+field("WhatsApp (opcional)",'<input id="cphone" aria-label="WhatsApp" maxlength="25" type="tel" value="'+esc(c?.phone?phonePretty(c.phone):"")+'" placeholder="(00) 00000-0000">',"Inclua o DDD.")+'<button class="btn primary full" type="submit">'+icon("check")+'Salvar cliente</button></form>',"clientForm");
+ $("clientForm").addEventListener("submit",e=>{e.preventDefault();const name=$("cname").value.trim(),phone=phoneNormalize($("cphone").value);if(!name||!phoneValid(phone)){formError("Confira o nome e o WhatsApp.");return}const duplicate=phone&&data.clients.find(a=>a.id!==c?.id&&a.phone===phone);if(duplicate){formError("Este WhatsApp já está cadastrado para "+duplicate.name+".");return}const d=clone(),item={id:c?.id||id(),name,phone};if(c)d.clients=d.clients.map(x=>x.id===c.id?item:x);else d.clients.push(item);if(save(d)){closeModal();render();toast("Cliente salva!")}})
+}
+function detail(a){
+ if(!a){toast("Horário não encontrado.");return}
+ activeDetailId=a.id;const c=client(a.clientId),s=status(a);
+ showModal("Atendimento",'<div class="detailbox"><div class="eyebrow">'+esc(s[0])+'</div><div class="large">'+esc(c?.name||"Cliente")+'</div><div class="detailrow">'+icon("calendar")+esc(cap(fullDate(a.date)))+'</div><div class="detailrow">'+icon("clock")+esc(a.time)+'</div>'+(a.service?'<div class="detailrow">'+icon("check")+esc(a.service)+'</div>':"")+(c?.phone?'<div class="detailrow">'+icon("phone")+esc(phonePretty(c.phone))+'</div>':"")+(a.note?'<div class="detailrow">'+icon("file")+esc(a.note)+'</div>':"")+(a.autoCompleted?'<p class="auto-note">Considerada atendida automaticamente após o início do próximo horário.</p>':"")+'</div><div class="stack">'+(c?.phone?btn("Abrir WhatsApp","wa:"+c.id,"whatsapp","soft full")+(a.status==="scheduled"?btn("Lembrar cliente pelo WhatsApp","remind:"+a.id,"bell","secondary full"):""):"")+(a.status==="scheduled"?btn("Alterar dia ou horário","edit:"+a.id,"edit","primary full")+btn("Marcar como atendida","done:"+a.id,"check","secondary full")+btn("Cancelar atendimento","cancel:"+a.id,"x","danger full"):btn("Agendar novamente","again:"+a.clientId,"plus","primary full")+(a.status!=="cancelled"?btn("Cancelar atendimento","cancel:"+a.id,"x","danger full"):"")+btn("Excluir do histórico","delete:"+a.id,"trash","danger full"))+'</div>',"detail")
+}
+window.openAppointment=function(id){let a=getBooking(id);if(a){selectedDay=a.date;month=dateObj(a.date);navigate("agenda");detail(getBooking(id))}else toast("Este horário não está mais disponível.")}
+function clientDetail(c){
+ if(!c)return;
+ const visits=sorted(data.appointments.filter(a=>a.clientId===c.id)).reverse();
+ showModal("Dados da cliente",'<div class="detailbox"><div class="detailrow"><div class="avatar">'+esc(initials(c.name))+'</div><div class="large">'+esc(c.name)+'</div></div><div class="detailrow">'+icon("phone")+esc(phonePretty(c.phone))+'</div></div><div class="stack">'+btn("Marcar atendimento","again:"+c.id,"plus","primary full")+(c.phone?btn("Abrir WhatsApp","wa:"+c.id,"whatsapp","soft full"):"")+btn("Editar cadastro","editClient:"+c.id,"edit","secondary full")+'</div><div class="sectionhead"><h2>Histórico</h2></div><div class="list">'+(visits.length?visits.map(a=>'<button class="settings-row" style="text-align:left" data-act="detail:'+a.id+'"><div><strong>'+shortDate(a.date)+' às '+esc(a.time)+'</strong><small>'+esc(a.service||"Atendimento")+' · '+status(a)[0]+'</small></div>'+icon("arrow")+'</button>').join(""):empty("Sem atendimentos","Os horários desta cliente aparecerão aqui."))+'</div><div class="stack">'+btn("Excluir cadastro","removeClient:"+c.id,"trash","danger full")+'</div>',"clientDetail")
+}
+function renderNext(){
+ const a=nextBooking();
+ showModal("Quanto tempo tenho?",a?'<div class="bigtime"><div class="eyebrow">Tempo até o próximo atendimento</div><div class="timer" id="bigTimer">'+remaining(a)+'</div><h3>'+esc(client(a.clientId)?.name||"Cliente")+'</h3><p>'+esc(a.date===localDay()?"Hoje":cap(fullDate(a.date)))+', às '+esc(a.time)+'</p><p>'+esc(a.service||"Atendimento")+'</p></div><div class="stack">'+btn("Ver atendimento","detail:"+a.id,"calendar","secondary full")+btn("Fechar","close","check","primary full")+'</div>':'<div class="bigtime">'+icon("check")+'<h3>Você está livre!</h3><p>Não há nenhum atendimento futuro marcado.</p></div><div class="stack">'+btn("Fechar","close","check","primary full")+'</div>',"next")
+}
+function renderSettings(){
+ const active=N&&permission.notifications&&permission.exact;
+ showModal("Configurações",'<div class="detailbox"><div class="detailrow">'+icon("bell")+'<div><strong style="color:var(--ink)">Lembretes da agenda</strong><p class="settings-copy" style="margin:4px 0 0">'+(N?(active?"Ativados. Você receberá avisos mesmo fora do aplicativo.":(!permission.notifications?"Notificações desativadas.":"Alarmes exatos desativados: os avisos podem atrasar.")):"Na prévia do navegador, os avisos só funcionam com a página aberta. A versão Android usa alarmes do sistema.")+'</p></div></div>'+(N?btn(active?"Testar lembrete":"Ativar lembretes",active?"test":"enable","bell","primary full"):"")+'</div><div class="sectionhead"><h2>Antecedência</h2></div><div class="settings-row"><div><strong>Avisar antes</strong><small>De todos os atendimentos</small></div><select id="lead" aria-label="Minutos de antecedência">'+[10,15,30,60].map(n=>'<option value="'+n+'" '+(data.lead===n?"selected":"")+'>'+n+' min</option>').join("")+'</select></div><div class="sectionhead"><h2>Seus dados</h2></div><p class="settings-copy">A agenda fica somente neste aparelho. Guarde uma cópia em local seguro para trocar de celular ou recuperar seus dados.</p><div class="stack">'+btn("Salvar cópia de segurança","backup","download","secondary full")+btn("Restaurar cópia de segurança","restore","upload","secondary full")+'</div><p class="settings-copy">A cópia contém nomes, telefones e horários. Não compartilhe o arquivo sem necessidade. A restauração substitui a agenda atual.</p><div class="divider"></div>'+(N?btn("Verificar atualizações","updates","download","secondary full"):"")+'<p class="settings-copy">Minha Agenda · versão 1.2<br>Sem mensalidade, sem conta e sem anúncios.</p>',"settings");
+ $("lead").addEventListener("change",e=>{let d=clone();d.lead=Number(e.target.value);if(save(d)){toast("Lembrete atualizado.");render()}else e.target.value=data.lead})
+}
+function confirmAction(title,copy,act,label){showModal(title,'<p class="settings-copy" style="color:var(--ink);font-size:17px">'+esc(copy)+'</p><div class="stack">'+btn(label,act,"check","danger full")+btn("Voltar","close","x","secondary full")+'</div>',"confirm")}
+function navigate(p){
+ const changed=page!==p;
+ closeModal();page=p;render();window.scrollTo(0,0);
+ if(changed){
+  const view=$("main");view.classList.remove("page-enter");void view.offsetWidth;view.classList.add("page-enter");
+ }
+}
+function handle(act){
+ const [kind,value]=act.split(":"); const a=getBooking(value),c=client(value);
+ switch(kind){
+ case "home":case "agenda":case "clients":navigate(kind);break;
+ case "new":formBooking();break;case "newDay":formBooking(null,null,selectedDay);break;
+ case "newClient":formClient();break;case "detail":detail(a);break;case "edit":if(a)formBooking(a);break;
+ case "client":clientDetail(c);break;case "editClient":if(c)formClient(c);break;case "again":formBooking(null,value);break;
+ case "wa":wa(value);break;
+ case "remind":if(a){const cl=client(a.clientId);wa(a.clientId,"Olá, "+cl.name.split(" ")[0]+"! Tudo bem? Passando para lembrar do seu atendimento no dia "+shortDate(a.date)+", às "+a.time+". Até lá!")}break;
+ case "updates":if(N)N.checkUpdates();break;case "next":renderNext();break;case "close":closeModal();break;case "settings":renderSettings();break;
+ case "prevMonth":month=new Date(month.getFullYear(),month.getMonth()-1,1);render();break;
+ case "nextMonth":month=new Date(month.getFullYear(),month.getMonth()+1,1);render();break;
+ case "day":selectedDay=value;month=dateObj(value);render();break;
+ case "today":selectedDay=localDay();month=dateObj(selectedDay);render();break;
+ case "done":case "cancel":case "delete":if(a)confirmAction(kind==="done"?"Concluir atendimento?":kind==="cancel"?"Cancelar atendimento?":"Excluir horário?",kind==="done"?"O horário ficará registrado como atendido.":kind==="cancel"?"Cancelar o atendimento de "+(client(a.clientId)?.name||"Cliente")+" em "+shortDate(a.date)+", às "+a.time+"? O lembrete será desativado.":"O registro será removido permanentemente.","confirm-"+kind+":"+value,kind==="done"?"Confirmar atendimento":kind==="cancel"?"Sim, cancelar":"Excluir horário");break;
+ case "confirm-done":case "confirm-cancel":case "confirm-delete":if(a){let d=clone();if(kind==="confirm-delete")d.appointments=d.appointments.filter(x=>x.id!==value);else {const record=d.appointments.find(x=>x.id===value);record.status=kind==="confirm-done"?"done":"cancelled";delete record.autoCompleted;}if(save(d)){closeModal();render();toast(kind==="confirm-done"?"Atendimento concluído.":kind==="confirm-cancel"?"Atendimento cancelado.":"Horário excluído.")}}break;
+ case "removeClient":if(c){if(data.appointments.some(a=>a.clientId===value)){toast("Exclua os horários do histórico antes de remover esta cliente.");return}confirmAction("Excluir cliente?","O cadastro de "+c.name+" será removido.","confirm-client:"+value,"Excluir cliente")}break;
+ case "confirm-client":if(c&&!data.appointments.some(a=>a.clientId===value)){let d=clone();d.clients=d.clients.filter(x=>x.id!==value);if(save(d)){closeModal();render();toast("Cadastro excluído.")}}break;
+ case "enable":if(N)N.enableNotifications();break;case "test":if(N)N.testNotification();break;
+ case "backup":{const raw=JSON.stringify(data,null,2);if(N)N.exportBackup(raw);else{const b=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(b),l=document.createElement("a");l.href=url;l.download="minha-agenda-backup.json";l.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Cópia de segurança preparada.")}break}
+ case "restore":if(N)N.importBackup();else $("backupFile").click();break;
+ case "demo":if(N)break;confirmAction("Carregar exemplo?","Serão adicionadas três clientes fictícias e três horários de teste. Sua agenda atual será mantida.","confirm-demo","Adicionar exemplos");break;
+ case "confirm-demo":{let d=clone();for(let i=0;i<3;i++){const name=["Maria Aparecida","Sandra Oliveira","Luciana Santos"][i],cid=id(),t=new Date(Date.now()+(30+i*100)*60000);t.setSeconds(0,0);d.clients.push({id:cid,name,phone:""});d.appointments.push({id:id(),clientId:cid,date:localDay(t),time:pad(t.getHours())+":"+pad(t.getMinutes()),service:i===1?"Terapia":"Depilação",note:"Exemplo fictício",status:"scheduled"})}if(save(d)){closeModal();render();toast("Exemplos adicionados.")}break}
+ }
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b){e.preventDefault();handle(b.dataset.act)}else if(e.target.dataset.dismiss)closeModal()});
+$("settingsButton").addEventListener("click",renderSettings);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal)closeModal()});
+window.agendaBack=function(){if(modal)closeModal();else if(page!=="home")navigate("home");else if(N)N.exit()};
+$("backupFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f){if(f.size>5_000_000)throw Error();window.importBackupText(await f.text())}}catch(err){toast("Não foi possível ler o backup.")}e.target.value=""});
+window.importBackupText=function(raw){let replacement;try{replacement=clean(JSON.parse(raw))}catch(e){toast("Arquivo inválido. A sua agenda não foi alterada.");return}showModal("Restaurar agenda?",'<div class="detailbox"><strong>'+replacement.clients.length+' clientes · '+replacement.appointments.length+' horários</strong><p class="settings-copy">Os dados atuais serão substituídos pelos dados deste arquivo.</p></div><div class="stack"><button class="btn danger full" id="confirmImport">Restaurar dados</button>'+btn("Cancelar","close","x","secondary full")+'</div>',"import");$("confirmImport").addEventListener("click",()=>{const previous=loadFailed;loadFailed=false;if(save(replacement)){closeModal();render();toast("Agenda restaurada!")}else loadFailed=previous})};
+let lastDay=localDay(),lastNext="",lastAutoMinute=-1,browserFired=new Set();
+try{browserFired=new Set(JSON.parse(localStorage.getItem(KEY+"-fired")||"[]"))}catch(e){}
+function tick(){
+ const minute=Math.floor(Date.now()/60000);
+ let autoChanged=false;
+ if(minute!==lastAutoMinute){lastAutoMinute=minute;autoChanged=syncAutoCompletion()}
+ const a=nextBooking(),current=a?.id||"",day=localDay();
+ if(autoChanged||day!==lastDay||current!==lastNext){
+  const nextChanged=current!==lastNext;
+  lastDay=day;lastNext=current;
+  if(page==="home")renderHome();else if(page==="agenda")renderCalendar();
+  if(modal==="next"&&nextChanged)renderNext();
+  if(autoChanged&&modal==="detail"&&activeDetailId){const changed=getBooking(activeDetailId);if(changed)detail(changed)}
+  $("todayText").textContent=cap(fullDate(day))
+ }
+ if(a&&$("heroTimer"))$("heroTimer").textContent=remaining(a);if(a&&modal==="next"&&$("bigTimer"))$("bigTimer").textContent=remaining(a);
+ if(!N){
+  for(const b of data.appointments){const diff=dt(b)-Date.now(),token=b.id+"|"+b.date+"|"+b.time+"|"+data.lead;if(b.status!=="scheduled"||diff<=0||diff>data.lead*60000||browserFired.has(token))continue;
+   browserFired.add(token);try{localStorage.setItem(KEY+"-fired",JSON.stringify([...browserFired].slice(-1000)))}catch(e){}
+   const pop=document.createElement("div");pop.className="reminderpop";pop.innerHTML='<h3>'+icon("bell")+' Atendimento em '+Math.ceil(diff/60000)+' min</h3><p>'+esc(client(b.clientId)?.name||"Cliente")+' · '+esc(b.time)+'</p>'+btn("Ver atendimento","detail:"+b.id,"calendar","soft full")+'<button class="link">Fechar aviso</button>';pop.querySelector(".link").onclick=()=>pop.remove();pop.querySelector("[data-act]").addEventListener("click",()=>pop.remove());document.body.appendChild(pop);setTimeout(()=>pop.remove(),18000);
+  }
+ }
+}
+render();tick();setInterval(tick,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){window.refreshPermissions();tick()}});
+</script>
+</body>
+</html>
