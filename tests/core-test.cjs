@@ -77,16 +77,26 @@ assert.equal(run('getBooking("a-first").status'),'done');
 assert.equal(JSON.parse(storage.get('minha-agenda-v1')).appointments[0].autoCompleted,true);
 assert.equal(run('getBooking("a-next").status'),'scheduled');
 assert.match(run('bookingCard(getBooking("a-first"))'),/Atendida/);
-assert.match(run('bookingCard(getBooking("a-first"))'),/cancel:a-first/);
+assert.doesNotMatch(run('bookingCard(getBooking("a-first"))'),/cancel:a-first/);
+assert.match(run('bookingCard(getBooking("a-first"))'),/class="completed-card"/);
+assert.match(run('bookingCard(getBooking("a-first"))'),/aria-label="Atendimento concluído"/);
+assert.match(run('bookingCard(getBooking("a-first"))'),/m5 12 4 4L19 6/);
+assert.match(run('bookingCard(getBooking("a-next"))'),/cancel:a-next/);
+assert.doesNotMatch(run('bookingCard(getBooking("a-next"))'),/completed-card/);
+assert.match(run('bookingCard({...getBooking("a-next"),status:"done",autoCompleted:false})'),/completed-card/);
+assert.doesNotMatch(run('bookingCard(getBooking("a-cancelled"))'),/completed-card|cancel:a-cancelled/);
+assert.match(html,/\.completed-card\{width:56px;height:56px;[^}]*border-radius:50%/);
+assert.match(html,/\.cancel-card\{width:56px;height:56px;/);
 run('detail(getBooking("a-first"))');
 assert.match(el('overlay').innerHTML,/automaticamente/);
+assert.match(el('overlay').innerHTML,/cancel:a-first/); // correction remains available in details
 run('handle("cancel:a-first");handle("confirm-cancel:a-first")');
 assert.equal(run('getBooking("a-first").status'),'cancelled');
 assert.equal(run('getBooking("a-first").autoCompleted'),undefined);
-assert.doesNotMatch(run('bookingCard(getBooking("a-first"))'),/cancel:a-first/);
+assert.doesNotMatch(run('bookingCard(getBooking("a-first"))'),/cancel:a-first|completed-card/);
 assert.match(html,/prefers-reduced-motion/);
 assert.match(html,/sheetOut/);
-console.log('PASS — conclusão automática, correção de faltas, cancelamento direto, cabeçalhos e transições.');
+console.log('PASS — conclusão automática, indicador verde, cancelamento direto de agendadas, correção no detalhe, cabeçalhos e transições.');
 console.log('PASS — cadastro, telefone, conflito, reutilização, calendário, contador, alteração, cancelamento, edição, antecedência, persistência, restauração e exemplos.');
 
 // Keyboard viewport regression: exercise the actual focus/scroll code with
