@@ -9,7 +9,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write
@@ -24,6 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-disabled: true
       - name: Validar versão e lógica
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,9 +37,11 @@ jobs:
             exit 1
           fi
           node tests/core-test.cjs
-      - uses: android-actions/setup-android@v3
       - name: Instalar componentes Android
-        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;34.0.0' 
       - name: Compilar com a assinatura original
         env:
           KEY_B64: ${{ secrets.AGENDA_KEYSTORE_BASE64 }}
