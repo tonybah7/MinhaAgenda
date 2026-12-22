@@ -33,6 +33,7 @@ public final class ProfileImportService extends AccessibilityService {
     private static String lastStatus="Nenhuma tentativa nesta sessão.";
     private int windowId=-1, epoch=0;
     private View overlay;
+    private TextView profileWarning;
     private OcrAttempt activeOcr;
     private static Imported pending;
     static final class Imported {
@@ -108,9 +109,10 @@ public final class ProfileImportService extends AccessibilityService {
     }
     private void retryProfile(){
         rearm(true);
-        Toast.makeText(this,"Abra o perfil da cliente no WhatsApp e toque em Importar contato.",Toast.LENGTH_LONG).show();
+        showProfileWarning();
     }
     private void removeOverlay(){
+        profileWarning=null;
         if(overlay!=null){
             if(overlay instanceof ViewGroup)((ViewGroup)overlay).removeAllViews();
             try{getSystemService(WindowManager.class).removeView(overlay);}catch(RuntimeException ignored){}
@@ -146,6 +148,7 @@ public final class ProfileImportService extends AccessibilityService {
         if(!p.equals(pkg)||w!=windowId||c.startsWith("com.whatsapp."))activity=c;
         pkg=p;windowId=w;
         if(overlay==null)showButton();
+        else if(profileWarning!=null&&ProfileRules.profile(pkg,activity))profileWarning.setVisibility(View.GONE);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private LinearLayout panel(){
@@ -188,14 +191,37 @@ public final class ProfileImportService extends AccessibilityService {
         }
     }
     private void showButton(){
+        // The warning and the control are one window: the warning cannot be hidden behind it.
+        LinearLayout stack=new LinearLayout(this);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        stack.setGravity(Gravity.END);
+        TextView warning=new TextView(this);
+        warning.setText("Abra o perfil da cliente no WhatsApp e toque em Importar contato.");
+        warning.setTextSize(15);
+        warning.setTextColor(0xff382707);
+        warning.setPadding(dp(12),dp(10),dp(12),dp(10));
+        warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0xffffedb3);bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1),0xffd2a235);warning.setBackground(bg);
+        int width=Math.min(dp(270),Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(32)));
+        LinearLayout.LayoutParams notice=new LinearLayout.LayoutParams(width,WindowManager.LayoutParams.WRAP_CONTENT);
+        notice.bottomMargin=dp(8);
+        stack.addView(warning,notice);warning.setVisibility(View.GONE);
         LinearLayout p=panel();p.addView(label("Minha Agenda",13));
         p.addView(action("Importar contato",this::readOnce));
-        p.addView(action("Cancelar",this::reset));addOverlay(p,false);
+        p.addView(action("Cancelar",this::reset));
+        stack.addView(p,new LinearLayout.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT));
+        addOverlay(stack,false);
+        if(overlay!=null)profileWarning=warning;
+    }
+    private void showProfileWarning(){
+        if(profileWarning==null&&armed&&target.equals(pkg))showButton();
+        if(profileWarning!=null)profileWarning.setVisibility(View.VISIBLE);
     }
     private void readOnce(){
         if(!armed)return;
         if(!ProfileRules.whatsapp(pkg)||!pkg.equals(target)||!ProfileRules.profile(pkg,activity)){
-            Toast.makeText(this,"Abra o perfil da cliente no WhatsApp e toque em Importar contato.",Toast.LENGTH_LONG).show();
+            showProfileWarning();
             return;
         }
         String expectedPackage=pkg,expectedClass=activity;int expectedWindow=windowId,token=epoch;
