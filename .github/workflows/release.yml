@@ -40,10 +40,11 @@ jobs:
           fi
           node tests/core-test.cjs
           mkdir -p "$RUNNER_TEMP/profile-tests"
-          javac -d "$RUNNER_TEMP/profile-tests" app/src/main/java/br/com/minhaagenda/app/ProfileRules.java app/src/main/java/br/com/minhaagenda/app/ProfileOcrRules.java app/src/main/java/br/com/minhaagenda/app/SavedContactRules.java tests/ProfileRulesTest.java tests/ProfileOcrRulesTest.java tests/SavedContactRulesTest.java
+          javac -d "$RUNNER_TEMP/profile-tests" app/src/main/java/br/com/minhaagenda/app/ProfileRules.java app/src/main/java/br/com/minhaagenda/app/ProfileOcrRules.java app/src/main/java/br/com/minhaagenda/app/SavedContactRules.java tests/ProfileRulesTest.java tests/ProfileOcrRulesTest.java tests/SavedContactRulesTest.java app/src/main/java/br/com/minhaagenda/app/WhatsAppChoice.java tests/WhatsAppChoiceTest.java
           java -cp "$RUNNER_TEMP/profile-tests" br.com.minhaagenda.app.ProfileRulesTest
           java -cp "$RUNNER_TEMP/profile-tests" br.com.minhaagenda.app.ProfileOcrRulesTest
           java -cp "$RUNNER_TEMP/profile-tests" br.com.minhaagenda.app.SavedContactRulesTest
+          java -cp "$RUNNER_TEMP/profile-tests" br.com.minhaagenda.app.WhatsAppChoiceTest
       - name: Instalar componentes Android
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"

@@ -131,20 +131,47 @@ public class MainActivity extends Activity {
         if(enabled!=null)for(String item:enabled.split(":"))if(target.equals(ComponentName.unflattenFromString(item)))return true;
         return false;
     }
+    private static final String WA_PREFS="whatsapp_preference", WA_KEY="preferred_package";
+    private String preferredWhatsApp(){return getSharedPreferences(WA_PREFS,MODE_PRIVATE).getString(WA_KEY,"");}
+    private void rememberWhatsApp(String pkg){getSharedPreferences(WA_PREFS,MODE_PRIVATE).edit().putString(WA_KEY,pkg).apply();}
+    private boolean canOpenWhatsApp(String pkg){return getPackageManager().getLaunchIntentForPackage(pkg)!=null;}
+    private boolean bothWhatsApps(){return canOpenWhatsApp(WhatsAppChoice.NORMAL)&&canOpenWhatsApp(WhatsAppChoice.BUSINESS);}
+    private String installedWhatsApp(){
+        return WhatsAppChoice.pick(canOpenWhatsApp(WhatsAppChoice.NORMAL),canOpenWhatsApp(WhatsAppChoice.BUSINESS),preferredWhatsApp());
+    }
+    private static final String IMPORT_GUIDANCE="Abra o perfil individual da cliente e toque em Importar contato. O botão fica disponível por até 2 minutos. Se faltar informação, no Android 14+ poderá haver captura temporária do perfil para OCR local; nenhuma imagem é salva. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto. Nada é salvo automaticamente.";
     private void prepareWhatsAppImport(){
+        boolean normal=canOpenWhatsApp(WhatsAppChoice.NORMAL),business=canOpenWhatsApp(WhatsAppChoice.BUSINESS);
+        if(!normal&&!business){toast("Nenhum WhatsApp disponível neste aparelho.");return;}
         if(!ProfileImportService.connected()){
             boolean authorized=importAuthorized();
             new AlertDialog.Builder(this).setTitle(authorized?"Serviço ainda não conectado":"Ativar importação experimental")
-                .setMessage(authorized?"O Android informa que a permissão está ativa, mas o serviço não se conectou. Tente desativar e reativar Minha Agenda na acessibilidade.":"Para usar o botão flutuante, autorize Minha Agenda nos serviços de acessibilidade. A leitura acontece apenas ao tocar no botão, no perfil escolhido. Depois volte aqui.")
+                .setMessage(authorized?"O Android informa que a permissão está ativa, mas o serviço não se conectou. Tente desativar e reativar Minha Agenda na acessibilidade.":"Para usar o botão flutuante, autorize Minha Agenda nos serviços de acessibilidade. "+IMPORT_GUIDANCE+" Depois volte aqui.")
                 .setPositiveButton("Acessibilidade",(dialog,which)->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 .setNegativeButton("Cancelar",null).show();
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Importar contato do WhatsApp")
-            .setMessage("Escolha o WhatsApp, abra o perfil individual da cliente (salva ou não) e toque em Importar contato. O botão termina em 2 minutos. Se faltar nome ou telefone, o Android 14+ poderá capturar temporariamente somente a janela do perfil para OCR local. Se o nome continuar ausente, você pode consultar o contato salvo no Android. Nada é salvo automaticamente. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto reconhecido.\n\nÚltimo teste: "+ProfileImportService.status())
-            .setPositiveButton("WhatsApp",(dialog,which)->launchImport("com.whatsapp"))
-            .setNeutralButton("WhatsApp Business",(dialog,which)->launchImport("com.whatsapp.w4b"))
+        String selected=WhatsAppChoice.pick(normal,business,preferredWhatsApp());
+        if(selected!=null){launchImport(selected);return;}
+        chooseWhatsApp(true);
+    }
+    private void chooseWhatsApp(boolean launch){
+        if(!bothWhatsApps()){
+            String selected=installedWhatsApp();
+            if(selected==null){toast("Nenhum WhatsApp disponível neste aparelho.");return;}
+            if(launch)launchImport(selected);else {rememberWhatsApp(selected);toast("WhatsApp definido automaticamente.");}
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Qual WhatsApp você usa?")
+            .setMessage("Os dois aplicativos estão instalados. Sua escolha ficará salva e pode ser alterada nas configurações da agenda.\n\n"+IMPORT_GUIDANCE+"\n\nÚltimo teste: "+ProfileImportService.status())
+            .setPositiveButton("WhatsApp",(dialog,which)->selectWhatsApp(WhatsAppChoice.NORMAL,launch))
+            .setNeutralButton("WhatsApp Business",(dialog,which)->selectWhatsApp(WhatsAppChoice.BUSINESS,launch))
             .setNegativeButton("Cancelar",null).show();
+    }
+    private void selectWhatsApp(String pkg,boolean launch){
+        if(!canOpenWhatsApp(pkg)){toast("Este WhatsApp não está disponível.");return;}
+        if(launch)launchImport(pkg);
+        else {rememberWhatsApp(pkg);toast("WhatsApp preferido atualizado.");}
     }
     private void launchImport(String target){
         Intent launch=getPackageManager().getLaunchIntentForPackage(target);
@@ -152,6 +179,7 @@ public class MainActivity extends Activity {
         if(!ProfileImportService.arm(target)){toast("Serviço não conectado. Tente novamente.");return;}
         try{
             startActivity(launch);
+            rememberWhatsApp(target);
             ProfileImportService.afterLaunch();
         }catch(RuntimeException ignored){
             ProfileImportService.cancelImport();
@@ -173,6 +201,8 @@ public class MainActivity extends Activity {
     private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
     private void go(Intent i){try {startActivity(i);} catch(Exception e){toast("Não foi possível abrir esta opção.");}}
     private class Bridge {
+        @JavascriptInterface public boolean hasBothWhatsApps(){return bothWhatsApps();}
+        @JavascriptInterface public void chooseWhatsApp(){runOnUiThread(()->MainActivity.this.chooseWhatsApp(false));}
         @JavascriptInterface public void prepareWhatsAppImport(){runOnUiThread(()->MainActivity.this.prepareWhatsAppImport());}
         @JavascriptInterface public void stopWhatsAppImport(){runOnUiThread(()->{
             if(ProfileImportService.stop())toast("Importação desativada.");
@@ -227,8 +257,10 @@ public class MainActivity extends Activity {
             if(!number.matches("[1-9][0-9]{7,14}")){toast("Confira o número de WhatsApp.");return;}
             Uri u=Uri.parse("https://wa.me/"+number+(message.isEmpty()?"":"?text="+Uri.encode(message)));
             Intent i=new Intent(Intent.ACTION_VIEW,u);
-            try{startActivity(new Intent(i).setPackage("com.whatsapp"));return;}catch(Exception ignored){}
-            try{startActivity(new Intent(i).setPackage("com.whatsapp.w4b"));return;}catch(Exception ignored){}
+            String chosen=installedWhatsApp();
+            if(chosen!=null)try{startActivity(new Intent(i).setPackage(chosen));return;}catch(Exception ignored){}
+            try{startActivity(new Intent(i).setPackage(WhatsAppChoice.NORMAL));return;}catch(Exception ignored){}
+            try{startActivity(new Intent(i).setPackage(WhatsAppChoice.BUSINESS));return;}catch(Exception ignored){}
             go(i);
         });}
         @JavascriptInterface public void exportBackup(String raw){runOnUiThread(()->{
