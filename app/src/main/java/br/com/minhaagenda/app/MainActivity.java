@@ -30,12 +30,25 @@ public class MainActivity extends Activity {
         Reminders.channel(this);
         web=new WebView(this);
         web.setBackgroundColor(Color.parseColor("#F8F5EF"));
-        // Android 15 enforces edge-to-edge: keep content above system bars and keyboard.
-        if(Build.VERSION.SDK_INT>=35) {
-            web.setOnApplyWindowInsetsListener((v,insets)->{
-                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-                return insets;
+        // Reserve system areas outside the WebView so fixed HTML controls cannot
+        // draw over the status/navigation bars or the on-screen keyboard.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#F8F5EF"));
+        int gap=Math.round(8*getResources().getDisplayMetrics().density);
+        root.setPadding(0,gap,0,gap);
+        root.addView(web,new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        if(Build.VERSION.SDK_INT>=30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets safe=insets.getInsets(
+                    WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(safe.left,safe.top+gap,safe.right,
+                    Math.max(safe.bottom,ime.bottom)+gap);
+                // The WebView has already been resized: do not apply the insets twice.
+                return WindowInsets.CONSUMED;
             });
         }
         WebSettings settings=web.getSettings();
@@ -55,7 +68,8 @@ public class MainActivity extends Activity {
                 ready=true; updateStatus(); openPending(); updates.check(false);
             }
         });
-        setContentView(web);
+        setContentView(root);
+        root.requestApplyInsets();
         web.loadUrl(ASSET);
     }
     @Override protected void onResume() { super.onResume(); if(updates!=null) updates.resume(); Reminders.reschedule(this); updateStatus(); }

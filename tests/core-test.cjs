@@ -88,3 +88,29 @@ assert.match(html,/prefers-reduced-motion/);
 assert.match(html,/sheetOut/);
 console.log('PASS — conclusão automática, correção de faltas, cancelamento direto, cabeçalhos e transições.');
 console.log('PASS — cadastro, telefone, conflito, reutilização, calendário, contador, alteração, cancelamento, edição, antecedência, persistência, restauração e exemplos.');
+
+// Keyboard viewport regression: exercise the actual focus/scroll code with
+// simulated layout rectangles (Android's system insets require device testing).
+const sheet={scrollTop:0,getBoundingClientRect:()=>({top:0,bottom:360})};
+const focused={matches:()=>true,closest:selector=>selector===".modal"?sheet:null,getBoundingClientRect:()=>({top:350,bottom:402})};
+document.activeElement=focused;
+run('keepAgendaFieldVisible()');
+assert.equal(sheet.scrollTop,54);
+focused.getBoundingClientRect=()=>({top:5,bottom:57});
+run('keepAgendaFieldVisible()');
+assert.equal(sheet.scrollTop,47);
+focused.getBoundingClientRect=()=>({top:40,bottom:92});
+run('keepAgendaFieldVisible()');
+assert.equal(sheet.scrollTop,47);
+const viewportCSS={};
+document.documentElement={style:{setProperty(k,v){viewportCSS[k]=v}}};
+ctx.window.visualViewport={height:360,offsetTop:10};
+run('updateAgendaViewport()');
+assert.equal(viewportCSS['--agenda-visible-height'],'360px');
+assert.equal(viewportCSS['--agenda-visible-top'],'10px');
+ctx.window.visualViewport={height:844,offsetTop:0};
+run('updateAgendaViewport()');
+assert.equal(viewportCSS['--agenda-visible-height'],'844px');
+assert.equal(viewportCSS['--agenda-visible-top'],'0px');
+assert.match(html,/\.modal-overlay\{top:var\(--agenda-visible-top\)/);
+console.log('PASS — rolagem do campo focado e ajuste da área visível ao abrir/fechar o teclado.');

@@ -61,6 +61,18 @@ jobs:
           gradle --no-daemon assembleDebug -PupdateRepo="$GITHUB_REPOSITORY"
           cp app/build/outputs/apk/debug/app-debug.apk MinhaAgenda.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify MinhaAgenda.apk
+      - name: Conferir assinatura com o APK original 1.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-apk"
+          gh release download v3 --pattern MinhaAgenda.apk --dir "$RUNNER_TEMP/previous-apk"
+          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          original=$("$signer" verify --print-certs "$RUNNER_TEMP/previous-apk/MinhaAgenda.apk" | grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' | sort)
+          current=$("$signer" verify --print-certs MinhaAgenda.apk | grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' | sort)
+          test -n "$original" && test "$original" = "$current" || { echo 'A assinatura não corresponde à versão 1.2; publicação recusada.'; exit 1; }
+          echo 'Assinatura idêntica à versão 1.2.'
       - name: Publicar nova versão
         env:
           GH_TOKEN: ${{ github.token }}

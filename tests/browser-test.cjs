@@ -12,6 +12,27 @@ const {pathToFileURL}=require('node:url');
  const today=await page.evaluate(()=>localDay());
  const future=await page.evaluate(()=>localDay(new Date(Date.now()+86400000)));
  await page.getByRole('button',{name:'Novo agendamento'}).click();
+ // Simulate a keyboard reducing the usable WebView height while editing.
+ await page.locator('#newName').focus();
+ await page.setViewportSize({width:390,height:360});
+ await page.waitForTimeout(300);
+ async function visibleField(selector){
+  await page.locator(selector).focus();
+  await page.waitForTimeout(100);
+  const result=await page.evaluate(sel=>{
+   const field=document.querySelector(sel).getBoundingClientRect();
+   const sheet=document.querySelector('.modal').getBoundingClientRect();
+   return {top:field.top,bottom:field.bottom,sheetTop:sheet.top,sheetBottom:sheet.bottom,viewport:window.visualViewport.height};
+  },selector);
+  assert.ok(result.top>=result.sheetTop-1 && result.bottom<=Math.min(result.sheetBottom,result.viewport)+1,JSON.stringify(result));
+ }
+ await visibleField('#newName');
+ await visibleField('#newPhone');
+ await visibleField('#note');
+ await page.locator('#note').fill('Teste de teclado');
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(200);
+ assert.equal(await page.locator('#note').inputValue(),'Teste de teclado');
  await page.locator('#newName').fill('Maria Aparecida');
  await page.locator('#newPhone').fill('(11) 99999-4433');
  await page.locator('#bookDate').fill(future);
@@ -51,6 +72,8 @@ const {pathToFileURL}=require('node:url');
  raw=await page.evaluate(()=>JSON.parse(localStorage.getItem('minha-agenda-v1')));
  assert.equal(raw.appointments[0].status,'cancelled');assert.equal(raw.appointments[0].time,'09:45');
  await page.screenshot({path:'/tmp/minha-agenda-calendar.png',fullPage:true});
+ const nav=await page.locator('.bottom').boundingBox();
+ assert.ok(nav.y+nav.height<=844.5);
  await page.getByRole('button',{name:'Clientes',exact:true}).click();
  assert.equal(await page.locator('.screenhead.centered').isVisible(),true);
  await page.getByRole('button',{name:/Maria Aparecida/}).first().click();
