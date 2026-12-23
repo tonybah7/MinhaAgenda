@@ -17,16 +17,13 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private WebView web;
-    private Updates updates;
     private boolean ready=false;
     private String pendingAppointment;
     private String exportData;
-    private static final int EXPORT=41, IMPORT=42, NOTIFY=43, CONTACT_BEFORE_IMPORT=45;
-    private String pendingWhatsApp;
+    private static final int EXPORT=41, IMPORT=42, NOTIFY=43;
     private static final String ASSET="file:///android_asset/index.html";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        updates=new Updates(this);
         pendingAppointment=getIntent().getStringExtra("appointment");
         Reminders.channel(this);
         web=new WebView(this);
@@ -57,7 +54,7 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        // A interface local não necessita de rede. Só o atualizador nativo usa HTTPS.
+        // Versão experimental: interface estritamente local, sem acesso à rede.
         settings.setBlockNetworkLoads(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
@@ -66,15 +63,15 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) { return !ASSET.equals(req.getUrl().toString()); }
             @Override public void onPageFinished(WebView v,String url) {
                 if(!ASSET.equals(url)) return;
-                ready=true; updateStatus(); openPending(); openImported(); updates.check(false);
+                ready=true; updateStatus(); openPending();
             }
         });
         setContentView(root);
         root.requestApplyInsets();
         web.loadUrl(ASSET);
     }
-    @Override protected void onResume() { super.onResume(); if(updates!=null) updates.resume(); Reminders.reschedule(this); updateStatus(); openImported(); }
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); pendingAppointment=intent.getStringExtra("appointment"); openPending(); openImported(); }
+    @Override protected void onResume() { super.onResume(); Reminders.reschedule(this); updateStatus(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); pendingAppointment=intent.getStringExtra("appointment"); openPending(); }
     @Override public void onBackPressed() { if(ready) web.evaluateJavascript("window.agendaBack()",null); else super.onBackPressed(); }
     private void updateStatus(){ if(ready) web.evaluateJavascript("window.refreshPermissions(); window.tick()",null); }
     private void openPending() {
@@ -82,23 +79,6 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("window.openAppointment("+JSONObject.quote(pendingAppointment)+")",null);
             pendingAppointment=null;
         }
-    }
-    private void openImported(){
-        if(!ready)return;
-        ProfileImportService.Imported imported=ProfileImportService.takePending();
-        if(imported==null)return;
-        displayImported(imported,imported.name);
-    }
-    private void displayImported(ProfileImportService.Imported imported,String name){
-        if(!ready||isFinishing()||isDestroyed())return;
-        if(SystemClock.elapsedRealtime()>=imported.expires){toast("Importação expirou. Tente novamente.");return;}
-        web.evaluateJavascript("window.importWhatsAppContact("+JSONObject.quote(name==null?"":name)+","+JSONObject.quote(imported.phone)+")",null);
-    }
-    private boolean importAuthorized(){
-        String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        ComponentName target=new ComponentName(this,ProfileImportService.class);
-        if(enabled!=null)for(String item:enabled.split(":"))if(target.equals(ComponentName.unflattenFromString(item)))return true;
-        return false;
     }
     private static final String WA_PREFS="whatsapp_preference", WA_KEY="preferred_package";
     private String preferredWhatsApp(){return getSharedPreferences(WA_PREFS,MODE_PRIVATE).getString(WA_KEY,"");}
@@ -108,90 +88,22 @@ public class MainActivity extends Activity {
     private String installedWhatsApp(){
         return WhatsAppChoice.pick(canOpenWhatsApp(WhatsAppChoice.NORMAL),canOpenWhatsApp(WhatsAppChoice.BUSINESS),preferredWhatsApp());
     }
-    private static final String IMPORT_GUIDANCE="Abra o perfil individual da cliente e toque em Importar contato. O botão permanece disponível no WhatsApp até agendar ou cancelar. Se faltar informação, no Android 14+ poderá haver captura temporária do perfil para OCR local; nenhuma imagem é salva. O ML Kit pode enviar métricas técnicas, não a imagem nem o texto. Nada é salvo automaticamente.";
-    private void prepareWhatsAppImport(){
-        boolean normal=canOpenWhatsApp(WhatsAppChoice.NORMAL),business=canOpenWhatsApp(WhatsAppChoice.BUSINESS);
-        if(!normal&&!business){toast("Nenhum WhatsApp disponível neste aparelho.");return;}
-        if(!ProfileImportService.connected()){
-            boolean authorized=importAuthorized();
-            new AlertDialog.Builder(this).setTitle(authorized?"Serviço ainda não conectado":"Ativar importação experimental")
-                .setMessage(authorized?"O Android informa que a permissão está ativa, mas o serviço não se conectou. Tente desativar e reativar Minha Agenda na acessibilidade.":"Para usar o botão flutuante, autorize Minha Agenda nos serviços de acessibilidade. "+IMPORT_GUIDANCE+" Depois volte aqui.")
-                .setPositiveButton("Acessibilidade",(dialog,which)->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNegativeButton("Cancelar",null).show();
-            return;
-        }
-        String selected=WhatsAppChoice.pick(normal,business,preferredWhatsApp());
-        if(selected!=null){launchImport(selected);return;}
-        chooseWhatsApp(true);
-    }
-    private void chooseWhatsApp(boolean launch){
-        if(!bothWhatsApps()){
-            String selected=installedWhatsApp();
-            if(selected==null){toast("Nenhum WhatsApp disponível neste aparelho.");return;}
-            if(launch)launchImport(selected);else {rememberWhatsApp(selected);toast("WhatsApp definido automaticamente.");}
-            return;
-        }
+    private void chooseWhatsApp(){
+        if(!bothWhatsApps())return;
         new AlertDialog.Builder(this).setTitle("Qual WhatsApp você usa?")
-            .setMessage("Os dois aplicativos estão instalados. Sua escolha ficará salva e pode ser alterada nas configurações da agenda.\n\n"+IMPORT_GUIDANCE+"\n\nÚltimo teste: "+ProfileImportService.status())
-            .setPositiveButton("WhatsApp",(dialog,which)->selectWhatsApp(WhatsAppChoice.NORMAL,launch))
-            .setNeutralButton("WhatsApp Business",(dialog,which)->selectWhatsApp(WhatsAppChoice.BUSINESS,launch))
+            .setPositiveButton("WhatsApp",(d,w)->rememberWhatsApp(WhatsAppChoice.NORMAL))
+            .setNeutralButton("WhatsApp Business",(d,w)->rememberWhatsApp(WhatsAppChoice.BUSINESS))
             .setNegativeButton("Cancelar",null).show();
-    }
-    private void selectWhatsApp(String pkg,boolean launch){
-        if(!canOpenWhatsApp(pkg)){toast("Este WhatsApp não está disponível.");return;}
-        if(launch)launchImport(pkg);
-        else {rememberWhatsApp(pkg);toast("WhatsApp preferido atualizado.");}
-    }
-    private void launchImport(String target){
-        if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED
-            &&!getSharedPreferences(WA_PREFS,MODE_PRIVATE).getBoolean("contacts_prompted",false)){
-            new AlertDialog.Builder(this).setTitle("Identificar contatos salvos")
-                .setMessage("Se o nome não aparecer no WhatsApp, a agenda pode consultar somente o número escolhido nos contatos do celular. Essa permissão é opcional.")
-                .setPositiveButton("Permitir",(d,w)->{
-                    getSharedPreferences(WA_PREFS,MODE_PRIVATE).edit().putBoolean("contacts_prompted",true).apply();
-                    pendingWhatsApp=target;
-                    requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT_BEFORE_IMPORT);
-                })
-                .setNegativeButton("Continuar sem permitir",(d,w)->{
-                    getSharedPreferences(WA_PREFS,MODE_PRIVATE).edit().putBoolean("contacts_prompted",true).apply();
-                    launchImportNow(target);
-                }).show();
-            return;
-        }
-        launchImportNow(target);
-    }
-    private void launchImportNow(String target){
-        Intent launch=getPackageManager().getLaunchIntentForPackage(target);
-        if(launch==null){toast("Esta versão do WhatsApp não está instalada.");return;}
-        if(!ProfileImportService.arm(target)){toast("Serviço não conectado. Tente novamente.");return;}
-        try{
-            startActivity(launch);
-            rememberWhatsApp(target);
-            ProfileImportService.afterLaunch();
-        }catch(RuntimeException ignored){
-            ProfileImportService.cancelImport();
-            toast("Não foi possível abrir o WhatsApp.");
-        }
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){
         super.onRequestPermissionsResult(r,p,grant);
-        if(r==CONTACT_BEFORE_IMPORT){
-            String target=pendingWhatsApp;pendingWhatsApp=null;
-            if(target!=null)launchImportNow(target);
-            return;
-        }
         Reminders.reschedule(this);updateStatus();
     }
     private void toast(String msg){ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }
     private void go(Intent i){try {startActivity(i);} catch(Exception e){toast("Não foi possível abrir esta opção.");}}
     private class Bridge {
         @JavascriptInterface public boolean hasBothWhatsApps(){return bothWhatsApps();}
-        @JavascriptInterface public void chooseWhatsApp(){runOnUiThread(()->MainActivity.this.chooseWhatsApp(false));}
-        @JavascriptInterface public void prepareWhatsAppImport(){runOnUiThread(()->MainActivity.this.prepareWhatsAppImport());}
-        @JavascriptInterface public void stopWhatsAppImport(){runOnUiThread(()->{
-            if(ProfileImportService.stop())toast("Importação desativada.");
-            else go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        });}
+        @JavascriptInterface public void chooseWhatsApp(){runOnUiThread(()->MainActivity.this.chooseWhatsApp());}
         @JavascriptInterface public String getData(){return Reminders.prefs(MainActivity.this).getString("data",Reminders.DEFAULT);}
         @JavascriptInterface public boolean saveData(String raw){
             try {
@@ -256,8 +168,6 @@ public class MainActivity extends Activity {
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try{startActivityForResult(i,IMPORT);}catch(Exception e){toast("Não foi possível abrir o arquivo.");}
         });}
-        @JavascriptInterface public void checkUpdates(){runOnUiThread(()->updates.check(true));}
-        @JavascriptInterface public void diagnoseUpdates(){runOnUiThread(()->updates.diagnose());}
         @JavascriptInterface public void exit(){runOnUiThread(()->finish());}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){

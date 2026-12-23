@@ -7,13 +7,10 @@ android {
         applicationId 'br.com.minhaagenda.app'
         minSdk 26
         targetSdk 35
-        versionCode 12
-        versionName '2.1'
-        def repo = providers.gradleProperty('updateRepo').orElse('').get()
-        if (repo && !(repo ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) throw new GradleException('updateRepo invalido')
-        buildConfigField 'String', 'UPDATE_REPO', '"' + repo + '"'
+        versionCode 13
+        versionName '2.2-experimental'
     }
-    buildFeatures { buildConfig true }
+    buildTypes { debug { debuggable false } }
     signingConfigs {
         debug {
             if (System.getenv("AGENDA_KEYSTORE")) {
@@ -30,8 +27,4 @@ android {
     }
 }
 
-dependencies {
-    implementation 'androidx.core:core:1.13.1'
-    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
-    implementation 'com.google.mlkit:text-recognition:16.0.1'
-}
+dependencies { }

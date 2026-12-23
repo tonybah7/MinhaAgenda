@@ -128,7 +128,7 @@ assert.match(run('bookingCard(getBooking("a-first"))'),/cancelled-card/);
 assert.match(run('bookingCard(getBooking("a-first"))'),/reschedule:a-first/);
 assert.match(html,/\.cancelled-card\{width:56px;height:56px;[^}]*border-radius:50%/);
 assert.match(html,/btn\("Novo agendamento","new","plus","secondary full"\)/);
-assert.match(html,/btn\("Agendar pelo WhatsApp","waImport","whatsapp","primary full"\)/);
+assert.doesNotMatch(html,/prepareWhatsAppImport|waImport|checkUpdates|diagnoseUpdates/);
 assert.match(html,/btn\("Quanto tempo tenho\?","next","clock","gold full"\)/);
 console.log('PASS — ordenação por situação, X vermelho, remarcação no mesmo registro, conflitos e cores dos atalhos.');
 assert.match(html,/prefers-reduced-motion/);
@@ -162,14 +162,10 @@ assert.equal(viewportCSS['--agenda-visible-top'],'0px');
 assert.match(html,/\.modal-overlay\{top:var\(--agenda-visible-top\)/);
 console.log('PASS — rolagem do campo focado e ajuste da área visível ao abrir/fechar o teclado.');
 
-// Import is a draft: no records are added until the normal form is submitted.
-const beforeImport=run('JSON.stringify(data)');
-run('window.importWhatsAppContact("Cliente Teste","+5519900000000")');
-assert.equal(el('newName').value,'Cliente Teste');
-assert.equal(el('newPhone').value,'+5519900000000');
-assert.equal(run('JSON.stringify(data)'),beforeImport);
-run('window.importWhatsAppContact("","123")');
-assert.equal(el('newName').value,'');
-assert.equal(el('newPhone').value,'');
-assert.equal(run('JSON.stringify(data)'),beforeImport);
-console.log('PASS — importação preenche somente rascunho; falha deixa campos livres.');
+// The experimental build intentionally has no import or updater bridge.
+assert.equal(run('typeof window.importWhatsAppContact'),'undefined');
+const manifest=fs.readFileSync(path.join(__dirname,'../app/src/main/AndroidManifest.xml'),'utf8');
+assert.doesNotMatch(manifest,/BIND_ACCESSIBILITY_SERVICE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|READ_CONTACTS|android\.permission\.INTERNET|<service\b/);
+assert.match(manifest,/POST_NOTIFICATIONS/);
+assert.match(manifest,/SCHEDULE_EXACT_ALARM/);
+console.log('PASS — versão experimental sem acesso de tela, contatos, instalação de pacotes ou internet.');

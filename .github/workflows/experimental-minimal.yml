@@ -1,0 +1,98 @@
+name: Compilar teste de permissões mínimas
+on:
+  push:
+    branches: [experimental-permissoes-minimas]
+permissions:
+  contents: read
+concurrency:
+  group: agenda-experimental-minimal
+  cancel-in-progress: false
+jobs:
+  release:
+    if: ${{ github.ref == 'refs/heads/experimental-permissoes-minimas' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Validar lógica da agenda
+        run: |
+          set -eu
+          node tests/core-test.cjs
+          mkdir -p "$RUNNER_TEMP/tests"
+          javac -d "$RUNNER_TEMP/tests" app/src/main/java/br/com/minhaagenda/app/WhatsAppChoice.java tests/WhatsAppChoiceTest.java
+          java -cp "$RUNNER_TEMP/tests" br.com.minhaagenda.app.WhatsAppChoiceTest
+      - name: Instalar componentes Android
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;34.0.0' 
+      - name: Compilar com a assinatura original
+        env:
+          KEY_B64: ${{ secrets.AGENDA_KEYSTORE_BASE64 }}
+          AGENDA_STORE_PASSWORD: ${{ secrets.AGENDA_STORE_PASSWORD }}
+          AGENDA_KEY_ALIAS: ${{ secrets.AGENDA_KEY_ALIAS }}
+          AGENDA_KEY_PASSWORD: ${{ secrets.AGENDA_KEY_PASSWORD }}
+        run: |
+          set -eu
+          test -n "$KEY_B64" && test -n "$AGENDA_STORE_PASSWORD" && test -n "$AGENDA_KEY_ALIAS" && test -n "$AGENDA_KEY_PASSWORD" || { echo 'Configure os quatro segredos de assinatura antes de publicar.'; exit 1; }
+          export AGENDA_KEYSTORE="$RUNNER_TEMP/agenda.keystore"
+          trap 'rm -f "$AGENDA_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEY_B64" | base64 --decode > "$AGENDA_KEYSTORE"
+          unset KEY_B64
+          gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk MinhaAgenda-experimental-2.2.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify MinhaAgenda-experimental-2.2.apk
+      - name: Conferir assinatura com o APK original 1.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-apk"
+          gh release download v3 --pattern MinhaAgenda.apk --dir "$RUNNER_TEMP/previous-apk"
+          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          original=$("$signer" verify --print-certs "$RUNNER_TEMP/previous-apk/MinhaAgenda.apk" | grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' | sort)
+          current=$("$signer" verify --print-certs MinhaAgenda-experimental-2.2.apk | grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' | sort)
+          test -n "$original" && test "$original" = "$current" || { echo 'A assinatura não corresponde à versão 1.2; publicação recusada.'; exit 1; }
+          echo 'Assinatura idêntica à versão 1.2.'
+      - name: Verificar manifesto do APK final
+        run: |
+          set -euo pipefail
+          aapt="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          apk=MinhaAgenda-experimental-2.2.apk
+          "$aapt" dump permissions "$apk" | tee "$RUNNER_TEMP/permissions.txt"
+          for permission in POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM RECEIVE_BOOT_COMPLETED; do
+            grep -q "android.permission.$permission" "$RUNNER_TEMP/permissions.txt"
+          done
+          if grep -Eq 'BIND_ACCESSIBILITY_SERVICE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|READ_CONTACTS|android.permission.INTERNET|MEDIA_PROJECTION' "$RUNNER_TEMP/permissions.txt"; then
+            echo 'Permissões indevidas na versão experimental.'
+            exit 1
+          fi
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
+          if grep -Eq 'E: service |ProfileImportService|canTakeScreenshot|canRetrieveWindowContent|android:debuggable.*0xffffffff' "$RUNNER_TEMP/manifest.txt"; then
+            echo 'Componente ou configuração indevida na versão experimental.'
+            exit 1
+          fi
+      - name: Publicar somente pré-lançamento experimental
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag="experimental-2.2-permissoes-minimas"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo 'O APK experimental já existe. Não sobrescrever a versão.'
+            exit 1
+          fi
+          gh release create "$tag" MinhaAgenda-experimental-2.2.apk --target "$GITHUB_SHA" --prerelease --latest=false --title "Minha Agenda 2.2 — teste de permissões mínimas" --notes "Versão de teste manual: sem serviço de acessibilidade, captura automática, sobreposição, acesso aos contatos, internet ou instalador interno. Não é atualização de produção."
